@@ -6,7 +6,10 @@ import { useT } from './i18n';
 import { applyStatusFilter, computeStats } from './lib/stats';
 import { useSettings } from './state/settings';
 import { useFilters } from './state/urlFilters';
+import { AccountButton } from './components/AccountButton';
 import { FilterPanel } from './components/FilterPanel';
+import { ImportBanner } from './components/ImportBanner';
+import { Presets } from './components/Presets';
 import { Grid } from './components/Grid';
 import { Header } from './components/Header';
 import { Toast } from './components/Toast';
@@ -29,7 +32,7 @@ export function App() {
   const [filters, setFilters] = useFilters();
   const [showFilters, setShowFilters] = useState(() => window.innerWidth > 960);
   const shinies = useShinies(filters);
-  const { statuses, setStatus } = useStatuses();
+  const { statuses, setStatus, signedIn } = useStatuses();
 
   const groups = shinies.data?.groups;
   const allItems = useMemo(() => groups?.flatMap((g) => g.items) ?? [], [groups]);
@@ -49,6 +52,7 @@ export function App() {
       <Header
         stats={stats}
         actions={
+          <>
           <button
             type="button"
             className="btn"
@@ -63,6 +67,8 @@ export function App() {
               </span>
             )}
           </button>
+          <AccountButton />
+          </>
         }
       />
       <main className="layout">
@@ -72,9 +78,11 @@ export function App() {
             setFilters={setFilters}
             facets={shinies.data?.facets}
             statusCounts={stats?.byStatus ?? [0, 0, 0, 0]}
+            presets={<Presets filters={filters} onApply={(f) => setFilters(f, 'push')} />}
           />
         )}
         <section className="content" aria-busy={shinies.isFetching}>
+          {signedIn && <ImportBanner />}
           {shinies.isError && (
             <div className="notice error" role="alert">
               {t('app.error')}{' '}
