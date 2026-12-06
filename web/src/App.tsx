@@ -1,10 +1,12 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { countActiveFilters } from '@shiny/shared';
 import { useShinies } from './hooks/useShinies';
 import { useStatuses } from './hooks/useStatuses';
 import { useT } from './i18n';
 import { applyStatusFilter, computeStats } from './lib/stats';
 import { useSettings } from './state/settings';
 import { useFilters } from './state/urlFilters';
+import { FilterPanel } from './components/FilterPanel';
 import { Grid } from './components/Grid';
 import { Header } from './components/Header';
 import { Toast } from './components/Toast';
@@ -24,7 +26,8 @@ function useTheme() {
 export function App() {
   useTheme();
   const t = useT();
-  const [filters] = useFilters();
+  const [filters, setFilters] = useFilters();
+  const [showFilters, setShowFilters] = useState(() => window.innerWidth > 960);
   const shinies = useShinies(filters);
   const { statuses, setStatus } = useStatuses();
 
@@ -43,8 +46,34 @@ export function App() {
       <a className="skip-link" href="#grid">
         {t('app.skip')}
       </a>
-      <Header stats={stats} />
+      <Header
+        stats={stats}
+        actions={
+          <button
+            type="button"
+            className="btn"
+            aria-expanded={showFilters}
+            aria-controls="filters"
+            onClick={() => setShowFilters((v) => !v)}
+          >
+            {t('filters.title')}
+            {countActiveFilters(filters) > 0 && (
+              <span className="badge" aria-label={t('filters.active', { n: countActiveFilters(filters) })}>
+                {countActiveFilters(filters)}
+              </span>
+            )}
+          </button>
+        }
+      />
       <main className="layout">
+        {showFilters && (
+          <FilterPanel
+            filters={filters}
+            setFilters={setFilters}
+            facets={shinies.data?.facets}
+            statusCounts={stats?.byStatus ?? [0, 0, 0, 0]}
+          />
+        )}
         <section className="content" aria-busy={shinies.isFetching}>
           {shinies.isError && (
             <div className="notice error" role="alert">

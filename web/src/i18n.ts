@@ -33,7 +33,7 @@ const en = {
   'filters.missing': 'Missing only',
   'filters.owned': 'Owned only',
   'filters.allStatus': 'All',
-  'filters.search': 'Search names (any language) or #dex',
+  'filters.search': 'Name in any language, or #dex',
   'filters.debut': 'Debut date',
   'filters.from': 'From',
   'filters.to': 'To',
