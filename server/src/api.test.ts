@@ -1,0 +1,233 @@
+/**
+ * API integration tests against a real Postgres. Set TEST_DATABASE_URL to run them, e.g.
+ *   TEST_DATABASE_URL=postgres://shiny:shiny@localhost:5432/shiny_test npm test
+ * The database is reset (schema dropped) before the run.
+ */
+import pg from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { ShiniesResponse } from '@shiny/shared';
+import { createApp } from './app';
+import { seed } from './data/seed';
+import { readTypesCache } from './data/types';
+import { migrate } from './migrate';
+
+const url = process.env.TEST_DATABASE_URL;
+const d = url ? describe : describe.skip;
+
+d('API (integration)', () => {
+  let pool: pg.Pool;
+  let app: ReturnType<typeof createApp>;
+
+  beforeAll(async () => {
+    pool = new pg.Pool({ connectionString: url });
+    await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+    await migrate('up', url);
+    const client = await pool.connect();
+    try {
+      await seed(client, readTypesCache()!);
+      // second run must be a no-op (idempotent upsert)
+      await seed(client, readTypesCache()!);
+    } finally {
+      client.release();
+    }
+    app = createApp({ db: pool, sessionSecret: 'test-secret-test-secret-test-secret!', authRateLimit: 1000, webDist: null });
+  }, 60_000);
+
+  afterAll(async () => {
+    await pool?.end();
+  });
+
+  const get = async (qs = '') => (await request(app).get(`/api/shinies${qs}`).expect(200)).body as ShiniesResponse;
+  const pids = (r: ShiniesResponse) => r.groups.flatMap((g) => g.items.map((i) => i.pid));
+
+  it('healthz', async () => {
+    await request(app).get('/healthz').expect(200, { ok: true });
+  });
+
+  it('seed is idempotent and drops blank debuts', async () => {
+    const r = await pool.query('SELECT count(*)::int AS n FROM shinies');
+    expect(r.rows[0].n).toBe(1426);
+    const blank = await pool.query("SELECT 1 FROM shinies WHERE pid = 'pm489'");
+    expect(blank.rowCount).toBe(0);
+  });
+
+  it('lists everything grouped by family then group', async () => {
+    const r = await get();
+    expect(r.total).toBe(1426);
+    expect(r.groups[0]).toMatchObject({ familyDex: 1, label: 'Bulbasaur' });
+    expect(r.groups[0].items.map((i) => i.pid)).toEqual(['pm1', 'pm2', 'pm3', 'pm3.fMEGA', 'pm3.fGIGANTAMAX']);
+    expect(r.groups[0].items[0].names.ja).toBe('フシギダネ');
+    expect(r.groups[0].items[0].type1).toBe('grass');
+    // within family 1, groups follow the original's `${family}.${group}` collation
+    expect(r.groups.filter((g) => g.familyDex === 1).map((g) => g.label)).toEqual([
+      'Bulbasaur', 'Bulbasaur_c19', 'Bulbasaur_c20_1', 'Bulbasaur_c20_2',
+    ]);
+  });
+
+  it('reports facet counts', async () => {
+    const r = await get();
+    expect(r.facets.cat.costume).toBe(288);
+    expect(r.facets.cat.mega).toBe(52);
+    expect(r.facets.cat.regional).toBe(52);
+    expect(Object.values(r.facets.gen).reduce((a, b) => a + b, 0)).toBe(1426);
+  });
+
+  it('hides categories', async () => {
+    const r = await get('?costume=hide&mega=hide');
+    expect(r.total).toBe(1426 - 288 - 52);
+    expect(pids(r)).not.toContain('pm3.fMEGA');
+    // facet for a hidden category still says how many it hides
+    expect(r.facets.cat.costume).toBe(288);
+    expect(r.facets.cat.mega).toBe(52);
+  });
+
+  it('only-mode ORs categories together', async () => {
+    const r = await get('?mega=only&primal=only');
+    expect(r.total).toBe(54);
+    expect(r.groups.flatMap((g) => g.items).every((i) => i.flags.mega || i.flags.primal)).toBe(true);
+  });
+
+  it('per-region filters', async () => {
+    expect((await get('?alola=only')).total).toBe(18);
+    const noGalar = await get('?galarian=hide');
+    expect(pids(noGalar)).not.toContain('pm52.fGALARIAN');
+    expect(pids(noGalar)).toContain('pm52.fALOLA');
+  });
+
+  it('filters by generation and type (form types included)', async () => {
+    const g1 = await get('?gen=1&costume=hide');
+    expect(g1.groups.flatMap((g) => g.items).every((i) => i.gen === 1)).toBe(true);
+    const psychic = pids(await get('?type=psychic'));
+    expect(psychic).toContain('pm26.fALOLA'); // Alolan Raichu is electric/psychic
+    expect(psychic).not.toContain('pm26');
+    const r = await get('?type=fire&gen=1');
+    expect(r.facets.gen['2']).toBeGreaterThan(0); // gen facet ignores the gen filter
+  });
+
+  it('searches names in any language, and by dex', async () => {
+    expect(pids(await get('?q=' + encodeURIComponent('ピカチュウ')))).toContain('pm25');
+    expect(pids(await get('?q=bisasam&costume=hide'))).toEqual(['pm1']);
+    expect(pids(await get('?q=%23133&costume=hide'))).toContain('pm133');
+    // LIKE wildcards are escaped
+    expect((await get('?q=%25')).total).toBe(0);
+  });
+
+  it('filters by debut range and sorts by debut', async () => {
+    const r = await get('?from=2025-01-01&to=2025-12-31&sort=debut');
+    const items = r.groups.flatMap((g) => g.items);
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((i) => i.debut! >= '2025-01-01' && i.debut! <= '2025-12-31')).toBe(true);
+    expect(r.groups.map((g) => g.label)).toEqual(['2025']);
+  });
+
+  it('sorts by dex grouped by generation', async () => {
+    const r = await get('?sort=dex');
+    expect(r.groups[0].label).toBe('Generation 1');
+    const dex = r.groups.flatMap((g) => g.items.map((i) => i.dex));
+    expect([...dex].sort((a, b) => a - b)).toEqual(dex);
+  });
+
+  it('hides future debuts by default, tombstones always', async () => {
+    await pool.query("UPDATE shinies SET debut = '2999-01-01' WHERE pid = 'pm1'");
+    await pool.query("UPDATE shinies SET is_tombstone = true WHERE pid = 'pm2'");
+    try {
+      expect(pids(await get())).not.toContain('pm1');
+      expect(pids(await get('?future=1'))).toContain('pm1');
+      expect(pids(await get('?future=1'))).not.toContain('pm2');
+    } finally {
+      await pool.query("UPDATE shinies SET debut = '2018-03-25' WHERE pid = 'pm1'");
+      await pool.query("UPDATE shinies SET is_tombstone = false WHERE pid = 'pm2'");
+    }
+  });
+
+  it('rejects invalid query params', async () => {
+    const r = await request(app).get('/api/shinies?gen=12').expect(400);
+    expect(r.body.error).toBe('invalid_request');
+    await request(app).get('/api/shinies?costume=maybe').expect(400);
+    await request(app).get('/api/shinies?from=yesterday').expect(400);
+    await request(app).get('/api/shinies?unknown=1').expect(400);
+    await request(app).get(`/api/shinies?q=${"x');DROP TABLE users;--"}`).expect(200);
+  });
+
+  describe('auth, status and presets', () => {
+    const agent = () => request.agent(app);
+
+    it('registers with an imported local collection, then tracks status', async () => {
+      const a = agent();
+      const reg = await a
+        .post('/api/auth/register')
+        .send({ email: 'Ash@Example.com', password: 'pikachu123', statuses: { pm25: 2, pm1: 1, pm99999: 3 } })
+        .expect(201);
+      expect(reg.body.user.email).toBe('ash@example.com');
+      expect(reg.body.imported).toBe(2);
+      const cookie = reg.headers['set-cookie'][0];
+      expect(cookie).toMatch(/HttpOnly/i);
+      expect(cookie).toMatch(/SameSite=Lax/i);
+
+      expect((await a.get('/api/me/status').expect(200)).body.statuses).toEqual({ pm1: 1, pm25: 2 });
+
+      await a.put('/api/me/status').send({ pid: 'pm25', status: 3 }).expect(200);
+      const bulk = await a
+        .put('/api/me/status')
+        .send({ items: [{ pid: 'pm1', status: 0 }, { pid: 'pm4', status: 2 }, { pid: 'pm0', status: 1 }] })
+        .expect(200);
+      expect(bulk.body.unknown).toEqual(['pm0']);
+      expect((await a.get('/api/me/status')).body.statuses).toEqual({ pm4: 2, pm25: 3 });
+
+      // merge=max never downgrades
+      await a.put('/api/me/status').send({ items: [{ pid: 'pm25', status: 1 }], merge: 'max' }).expect(200);
+      expect((await a.get('/api/me/status')).body.statuses.pm25).toBe(3);
+
+      // listing includes status, and status filter works server-side when signed in
+      const owned = (await a.get('/api/shinies?status=2,3').expect(200)).body as ShiniesResponse;
+      expect(pids(owned).sort()).toEqual(['pm25', 'pm4']);
+
+      await a.put('/api/me/status').send({ pid: 'pm25', status: 7 }).expect(400);
+    });
+
+    it('rejects duplicate email, wrong password, unknown user', async () => {
+      await agent().post('/api/auth/register').send({ email: 'ash@example.com', password: 'whatever1' }).expect(409);
+      await agent().post('/api/auth/login').send({ email: 'ash@example.com', password: 'wrongpass' }).expect(401);
+      await agent().post('/api/auth/login').send({ email: 'nobody@example.com', password: 'wrongpass' }).expect(401);
+      await agent().post('/api/auth/register').send({ email: 'not-an-email', password: 'whatever1' }).expect(400);
+      await agent().post('/api/auth/register').send({ email: 'a@b.co', password: 'short' }).expect(400);
+    });
+
+    it('logs in, saves presets, logs out', async () => {
+      const a = agent();
+      await a.post('/api/auth/login').send({ email: 'ASH@example.com', password: 'pikachu123' }).expect(200);
+      expect((await a.get('/api/auth/me')).body.user.email).toBe('ash@example.com');
+
+      const put = await a
+        .put('/api/me/filters')
+        .send({ presets: [{ name: 'No costumes', query: 'gen=2,1&costume=hide' }, { name: 'Megas', query: 'mega=only' }] })
+        .expect(200);
+      expect(put.body.presets[0].query).toBe('costume=hide&gen=1%2C2');
+      expect((await a.get('/api/me/filters')).body.presets.map((p: { name: string }) => p.name)).toEqual([
+        'Megas',
+        'No costumes',
+      ]);
+      await a.put('/api/me/filters').send({ presets: [{ name: 'bad', query: 'gen=99' }] }).expect(400);
+      await a.put('/api/me/filters').send({ presets: [{ name: 'Megas', query: 'mega=only' }] }).expect(200);
+      expect((await a.get('/api/me/filters')).body.presets).toHaveLength(1);
+
+      await a.post('/api/auth/logout').send({}).expect(200);
+      await a.get('/api/me/status').expect(401);
+    });
+
+    it('requires auth and JSON bodies', async () => {
+      await request(app).get('/api/me/status').expect(401);
+      await request(app).get('/api/me/filters').expect(401);
+      await request(app).post('/api/auth/login').type('form').send('email=a@b.co&password=12345678').expect(415);
+    });
+
+    it('rate limits auth routes', async () => {
+      const limited = createApp({ db: pool, sessionSecret: 'x'.repeat(40), authRateLimit: 2, webDist: null });
+      for (let i = 0; i < 2; i++) {
+        await request(limited).post('/api/auth/login').send({ email: 'x@y.co', password: '12345678' }).expect(401);
+      }
+      await request(limited).post('/api/auth/login').send({ email: 'x@y.co', password: '12345678' }).expect(429);
+    });
+  });
+});
