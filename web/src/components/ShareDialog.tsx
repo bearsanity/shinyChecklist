@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { ShinyItem } from '@shiny/shared';
 import { useT } from '../i18n';
 import { downloadText, toCsv } from '../lib/csv';
-import { useSettings } from '../state/settings';
 import { Dialog } from './Dialog';
 
 export function ShareDialog({
@@ -17,7 +16,6 @@ export function ShareDialog({
   statuses: Record<string, number>;
 }) {
   const t = useT();
-  const nameLang = useSettings((s) => s.nameLang);
   const [copied, setCopied] = useState(false);
   const url = window.location.href;
 
@@ -47,7 +45,7 @@ export function ShareDialog({
             type="button"
             className="btn"
             onClick={() =>
-              downloadText(`shinies-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(items, statuses, nameLang))
+              downloadText(`shinies-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(items, statuses))
             }
           >
             {t('share.csv')} ({items.length})

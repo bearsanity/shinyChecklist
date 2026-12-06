@@ -1,9 +1,7 @@
-import { useSettings } from './state/settings';
-
-export const UI_LANGS = ['en', 'zh', 'ja'] as const;
-export type UiLang = (typeof UI_LANGS)[number];
-export const UI_LANG_LABELS: Record<UiLang, string> = { en: 'English', zh: '中文', ja: '日本語' };
-
+/**
+ * UI strings. The app is English-only for now; strings stay in one table so other languages can be
+ * added back later without touching components.
+ */
 const en = {
   'app.title': 'Shiny Checklist',
   'app.loading': 'Loading shinies…',
@@ -33,7 +31,7 @@ const en = {
   'filters.missing': 'Missing only',
   'filters.owned': 'Owned only',
   'filters.allStatus': 'All',
-  'filters.search': 'Name in any language, or #dex',
+  'filters.search': 'Search name or #dex',
   'filters.debut': 'Debut date',
   'filters.from': 'From',
   'filters.to': 'To',
@@ -66,8 +64,6 @@ const en = {
   'presets.delete': 'Delete',
   'presets.none': 'No saved presets yet.',
   'settings.title': 'Settings',
-  'settings.uiLang': 'Interface language',
-  'settings.nameLang': 'Pokémon name language',
   'settings.tileSize': 'Tile size',
   'settings.showName': 'Show names',
   'settings.showSuffix': 'Show form / costume label',
@@ -101,155 +97,13 @@ const en = {
 
 type Key = keyof typeof en;
 
-const zh: Partial<Record<Key, string>> = {
-  'app.title': '色違清單',
-  'app.loading': '載入中…',
-  'app.error': '無法載入清單。',
-  'app.retry': '重試',
-  'app.empty': '沒有符合篩選條件的色違。',
-  'app.skip': '跳到清單',
-  'stats.seen': '見過',
-  'stats.captured': '持有',
-  'stats.inView': '顯示 {n} 隻',
-  'status.0': '無緣',
-  'status.1': '見過',
-  'status.2': '持有',
-  'status.3': '有餘',
-  'tile.label': '{name} #{dex}{suffix}。狀態：{status}。按下以切換。',
-  'filters.title': '篩選',
-  'filters.reset': '重設篩選',
-  'filters.active': '{n} 個條件',
-  'filters.categories': '分類',
-  'filters.regions': '地區形態',
-  'filters.show': '顯示',
-  'filters.hide': '隱藏',
-  'filters.only': '僅限',
-  'filters.gen': '世代',
-  'filters.type': '屬性',
-  'filters.status': '收集狀態',
-  'filters.missing': '只看缺少',
-  'filters.owned': '只看持有',
-  'filters.allStatus': '全部',
-  'filters.search': '搜尋名稱（任何語言）或 #圖鑑編號',
-  'filters.debut': '登場日期',
-  'filters.from': '從',
-  'filters.to': '到',
-  'filters.future': '包含尚未登場',
-  'filters.sort': '排序',
-  'filters.hint': '「隱藏」「僅限」旁的數字是受影響的數量。',
-  'group.gen': '第 {n} 世代',
-  'group.unknown': '未知',
-  'sort.family': '以家族排序',
-  'sort.dex': '以圖鑑序排序',
-  'sort.debut': '以時間排序',
-  'cat.costume': '服裝',
-  'cat.dynamax': '極巨化',
-  'cat.gigantamax': '超極巨化',
-  'cat.alternate': '其他形態',
-  'cat.mega': '超級進化',
-  'cat.primal': '原始回歸',
-  'cat.shadow': '暗影',
-  'cat.regional': '所有地區形態',
-  'cat.alola': '阿羅拉',
-  'cat.galarian': '伽勒爾',
-  'cat.hisuian': '洗翠',
-  'cat.paldean': '帕底亞',
-  'cat.gender': '性別差異',
-  'cat.baby': '寶寶',
-  'presets.title': '已儲存的篩選',
-  'presets.save': '儲存目前篩選',
-  'presets.name': '名稱',
-  'presets.apply': '套用',
-  'presets.delete': '刪除',
-  'presets.none': '尚無儲存的篩選。',
-  'settings.title': '設定',
-  'settings.uiLang': '介面語言',
-  'settings.nameLang': '寶可夢名稱語言',
-  'settings.tileSize': '格子大小',
-  'settings.showName': '顯示名稱',
-  'settings.showSuffix': '顯示形態／服裝',
-  'settings.theme': '主題',
-  'settings.theme.system': '跟隨系統',
-  'settings.theme.light': '淺色',
-  'settings.theme.dark': '深色',
-  'share.title': '分享',
-  'share.copy': '複製此檢視的連結',
-  'share.copied': '已複製連結',
-  'share.csv': '匯出此檢視為 CSV',
-  'auth.signIn': '登入',
-  'auth.signOut': '登出',
-  'auth.register': '建立帳號',
-  'auth.email': '電子郵件',
-  'auth.password': '密碼（至少 8 個字元）',
-  'auth.import': '匯入此瀏覽器中的 {n} 筆狀態',
-  'auth.haveAccount': '已有帳號？登入',
-  'auth.needAccount': '新使用者？建立帳號',
-  'auth.local': '進度儲存在此瀏覽器。登入即可同步。',
-  'auth.importBanner': '此瀏覽器中有 {n} 筆狀態。',
-  'auth.importNow': '匯入到我的帳號',
-  'auth.dismiss': '略過',
-  'auth.error.invalid_credentials': '電子郵件或密碼錯誤。',
-  'auth.error.email_taken': '此電子郵件已註冊。',
-  'auth.error.too_many_requests': '嘗試次數過多，請稍後再試。',
-  'auth.error.generic': '發生錯誤。',
-  'sync.error': '無法儲存變更，已從伺服器重新載入。',
-  close: '關閉',
-};
-
-const ja: Partial<Record<Key, string>> = {
-  'app.title': '色違いチェックリスト',
-  'app.loading': '読み込み中…',
-  'app.empty': '条件に合う色違いはありません。',
-  'stats.seen': '見つけた',
-  'stats.captured': '捕まえた',
-  'stats.inView': '{n} 件表示',
-  'status.0': 'なし',
-  'status.1': '見た',
-  'status.2': '持っている',
-  'status.3': '余り',
-  'filters.title': 'フィルター',
-  'filters.reset': 'リセット',
-  'filters.show': '表示',
-  'filters.hide': '非表示',
-  'filters.only': 'のみ',
-  'filters.gen': '世代',
-  'filters.type': 'タイプ',
-  'filters.status': 'コレクション',
-  'filters.missing': '未入手のみ',
-  'filters.owned': '入手済みのみ',
-  'filters.search': '名前（どの言語でも）または #図鑑番号',
-  'filters.sort': '並び替え',
-  'group.gen': '第{n}世代',
-  'cat.costume': 'コスチューム',
-  'cat.dynamax': 'ダイマックス',
-  'cat.gigantamax': 'キョダイマックス',
-  'cat.alternate': '別のすがた',
-  'cat.mega': 'メガシンカ',
-  'cat.primal': 'ゲンシカイキ',
-  'cat.shadow': 'シャドウ',
-  'cat.regional': 'リージョンフォーム',
-  'cat.alola': 'アローラ',
-  'cat.galarian': 'ガラル',
-  'cat.hisuian': 'ヒスイ',
-  'cat.paldean': 'パルデア',
-  'cat.gender': '性別の違い',
-  'cat.baby': 'ベイビィ',
-  'settings.title': '設定',
-  'auth.signIn': 'ログイン',
-  'auth.signOut': 'ログアウト',
-  'share.title': '共有',
-};
-
-const dictionaries: Record<UiLang, Partial<Record<Key, string>>> = { en, zh, ja };
-
 export type TFunc = (key: Key, vars?: Record<string, string | number>) => string;
 
-export function translate(lang: UiLang, key: Key, vars?: Record<string, string | number>): string {
-  const text = dictionaries[lang]?.[key] ?? en[key] ?? key;
+export const t: TFunc = (key, vars) => {
+  const text: string = en[key] ?? key;
   return vars ? text.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? '')) : text;
-}
+};
 
 export function useT(): TFunc {
-  const lang = useSettings((s) => s.uiLang);
-  return (key, vars) => translate(lang, key, vars);
+  return t;
 }

@@ -1,4 +1,4 @@
-import { STATUS_KEYS, type NameLang, type ShinyItem } from '@shiny/shared';
+import { STATUS_KEYS, type ShinyItem } from '@shiny/shared';
 
 const FLAG_COLUMNS = ['costume', 'mega', 'primal', 'shadow', 'dynamax', 'gigantamax', 'alternate', 'gender', 'baby'] as const;
 
@@ -10,7 +10,7 @@ export function csvCell(v: unknown): string {
 }
 
 /** CSV of the current view (one row per shiny, in display order). */
-export function toCsv(items: ShinyItem[], statuses: Record<string, number>, lang: NameLang): string {
+export function toCsv(items: ShinyItem[], statuses: Record<string, number>): string {
   const header = ['pid', 'dex', 'name', 'suffix', 'debut', 'gen', 'type1', 'type2', 'region', ...FLAG_COLUMNS, 'status', 'status_label'];
   const lines = [header.join(',')];
   for (const it of items) {
@@ -19,7 +19,7 @@ export function toCsv(items: ShinyItem[], statuses: Record<string, number>, lang
       [
         it.pid,
         it.dex,
-        it.names[lang] || it.names.en,
+        it.names.en,
         it.suffix?.replace(/\n/g, ' '),
         it.debut,
         it.gen,

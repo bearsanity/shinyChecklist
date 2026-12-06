@@ -29,10 +29,10 @@ describe('csv export', () => {
     expect(csvCell('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
   });
 
-  it('writes one row per shiny with status and localized name', () => {
-    const csv = toCsv([item], { 'pm25.cHOLIDAY_2016': 2 }, 'ja');
+  it('writes one row per shiny with status and English name', () => {
+    const csv = toCsv([item], { 'pm25.cHOLIDAY_2016': 2 });
     const [header, row] = csv.trim().split('\r\n');
     expect(header.startsWith('pid,dex,name,suffix,debut')).toBe(true);
-    expect(row).toBe('pm25.cHOLIDAY_2016,25,ピカチュウ,Holiday Hat,2016-12-12,1,electric,,,1,0,0,0,0,0,0,0,0,2,own');
+    expect(row).toBe('pm25.cHOLIDAY_2016,25,Pikachu,Holiday Hat,2016-12-12,1,electric,,,1,0,0,0,0,0,0,0,0,2,own');
   });
 });

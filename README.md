@@ -5,7 +5,7 @@ A PERN-stack (PostgreSQL, Express, React, Node) rewrite of
 It reuses the original data (`pm.csv`, `name.csv`) and adds a much richer, server-side filter system,
 accounts with synced progress, and saved filter presets.
 
-- **Grid** like the original: PokeMiners shiny icons grouped by family, localized names, suffix and `#dex`.
+- **Grid** like the original: PokeMiners shiny icons grouped by family, English names, suffix and `#dex`.
   Click (or Enter/Space) cycles a tile through none → met → own → extra; keys `0`–`3` set a status directly.
 - **Filters** (all combinable, stored in the URL): Show / Hide / Only for costumes, Dynamax, Gigantamax,
   alternate forms, Mega, Primal, Shadow, regional forms (all or per region), gender variants and babies;
@@ -14,8 +14,9 @@ accounts with synced progress, and saved filter presets.
   shows how many shinies it affects.
 - **Tracking** works anonymously (localStorage). Creating an account imports that progress; signed-in clicks
   sync to Postgres with optimistic, batched updates.
-- **Settings** for UI language (en / 中文 / 日本語), Pokémon-name language, tile size, names and suffixes,
-  and light/dark/system theme. **Share** copies a link to the current view or exports it as CSV.
+- **Settings** for tile size, names and suffixes, and light/dark/system theme. The UI is English-only for now:
+  strings live in one table in `web/src/i18n.ts`, and `name.csv` keeps names in 8 languages in the database
+  (used by search), so other languages can be added back later. **Share** copies a link to the current view or exports it as CSV.
 
 ## Repository layout
 

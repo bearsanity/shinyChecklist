@@ -39,7 +39,7 @@ interface GridProps {
  */
 export function Grid({ groups, sort, statuses, onChange }: GridProps) {
   const t = useT();
-  const { tileSize, nameLang, showName, showSuffix } = useSettings();
+  const { tileSize, showName, showSuffix } = useSettings();
   const [ref, width] = useWidth<HTMLDivElement>();
   // tiles shrink a bit on small screens, like the original
   const tile = width && width < 560 ? Math.round(tileSize * 0.75) : tileSize;
@@ -103,7 +103,6 @@ export function Grid({ groups, sort, statuses, onChange }: GridProps) {
                         key={item.pid}
                         item={item}
                         status={statuses[item.pid] ?? 0}
-                        nameLang={nameLang}
                         showName={showName}
                         showSuffix={showSuffix}
                         onChange={onChange}

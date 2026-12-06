@@ -1,16 +1,15 @@
 import { memo, useState, type KeyboardEvent } from 'react';
-import { shinyImageUrl, type NameLang, type ShinyItem } from '@shiny/shared';
+import { shinyImageUrl, type ShinyItem } from '@shiny/shared';
 import type { TFunc } from '../i18n';
 import { parseTileStyle } from '../lib/tileStyle';
 
-export function displayName(item: ShinyItem, lang: NameLang): string {
-  return item.names[lang] || item.names.en || `#${item.dex}`;
+export function displayName(item: ShinyItem): string {
+  return item.names.en || `#${item.dex}`;
 }
 
 interface TileProps {
   item: ShinyItem;
   status: number;
-  nameLang: NameLang;
   showName: boolean;
   showSuffix: boolean;
   onChange: (pid: string, status: number) => void;
@@ -18,9 +17,9 @@ interface TileProps {
 }
 
 /** One shiny. Click / Enter / Space cycles 0→1→2→3→0; digit keys 0–3 set a status directly. */
-export const Tile = memo(function Tile({ item, status, nameLang, showName, showSuffix, onChange, t }: TileProps) {
+export const Tile = memo(function Tile({ item, status, showName, showSuffix, onChange, t }: TileProps) {
   const [broken, setBroken] = useState(false);
-  const name = displayName(item, nameLang);
+  const name = displayName(item);
   const suffix = item.suffix?.replace(/\n/g, ' ');
   const statusLabel = t(`status.${status}` as 'status.0');
   const label = t('tile.label', { name, dex: item.dex, suffix: suffix ? ` (${suffix})` : '', status: statusLabel });
