@@ -48,6 +48,14 @@ describe('filters', () => {
   });
 });
 
+describe('date validation', () => {
+  it('rejects impossible calendar dates', () => {
+    expect(() => parseFiltersStrict({ from: '2023-02-31' })).toThrow();
+    expect(() => parseFiltersStrict({ to: '2023-13-01' })).toThrow();
+    expect(parseFiltersStrict({ from: '2024-02-29' }).from).toBe('2024-02-29');
+  });
+});
+
 describe('constants', () => {
   it('derives generation from dex', () => {
     expect([1, 151, 152, 386, 387, 809, 810, 905, 906, 1025].map(genOfDex)).toEqual([1, 1, 2, 3, 4, 7, 8, 8, 9, 9]);

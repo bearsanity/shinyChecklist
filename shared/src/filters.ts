@@ -33,7 +33,11 @@ export const DEFAULT_FILTERS: Filters = Object.freeze({
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD')
-  .refine((s) => !Number.isNaN(Date.parse(s)), 'invalid date');
+  // round-trip so impossible dates (2023-02-31, which Date.parse rolls forward) are rejected
+  .refine((s) => {
+    const d = new Date(`${s}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+  }, 'invalid date');
 
 /** Accepts "1,2,3", ["1","2"], or repeated params; returns a deduped sorted list. */
 function csvList<T extends z.ZodTypeAny>(item: T) {

@@ -117,6 +117,10 @@ export function createApp(opts: AppOptions) {
 
   api.post('/auth/register', authLimiter, async (req, res) => {
     const body = registerBody.parse(req.body);
+    // validate the optional import before the user row exists, so a bad payload cannot leave a half-registered account
+    const items = body.statuses
+      ? statusItems.parse(Object.entries(body.statuses).map(([pid, status]) => ({ pid, status })))
+      : [];
     const hash = await argon2.hash(body.password, { type: argon2.argon2id });
     const inserted = await db.query<{ id: number; email: string }>(
       `INSERT INTO users (email, password_hash) VALUES ($1, $2)
@@ -128,11 +132,7 @@ export function createApp(opts: AppOptions) {
       res.status(409).json({ error: 'email_taken' });
       return;
     }
-    let imported = 0;
-    if (body.statuses) {
-      const items = statusItems.parse(Object.entries(body.statuses).map(([pid, status]) => ({ pid, status })));
-      imported = (await putStatuses(db, user.id, items, 'max')).updated;
-    }
+    const imported = items.length ? (await putStatuses(db, user.id, items, 'max')).updated : 0;
     await createSession(db, res, user.id);
     res.status(201).json({ user, imported });
   });

@@ -36,6 +36,8 @@ describe('shiny query builder', () => {
     expect(p.values).toContain('%50\\%\\_%');
     const p2 = new Params();
     expect(buildWhere(f({ q: '#25' }), p2, ctx)).toContain('s.dex =');
+    // too long to be a dex: must not reach the integer comparison
+    expect(buildWhere(f({ q: '9'.repeat(30) }), new Params(), ctx)).not.toContain('s.dex =');
     expect(p2.values).toContain(25);
   });
 

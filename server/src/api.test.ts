@@ -150,8 +150,20 @@ d('API (integration)', () => {
     await request(app).get(`/api/shinies?q=${"x');DROP TABLE users;--"}`).expect(200);
   });
 
+  it('rejects impossible dates and ignores over-long numeric searches instead of failing', async () => {
+    await request(app).get('/api/shinies?from=2023-02-31').expect(400);
+    await request(app).get(`/api/shinies?q=${'9'.repeat(100)}`).expect(200);
+  });
+
   describe('auth, status and presets', () => {
     const agent = () => request.agent(app);
+
+    it('does not create the account when the imported collection is invalid', async () => {
+      const a = agent();
+      const body = { email: 'misty@example.com', password: 'staryu1234' };
+      await a.post('/api/auth/register').send({ ...body, statuses: { 'not a pid': 2 } }).expect(400);
+      await a.post('/api/auth/register').send(body).expect(201);
+    });
 
     it('registers with an imported local collection, then tracks status', async () => {
       const a = agent();

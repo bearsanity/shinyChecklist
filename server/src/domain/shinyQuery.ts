@@ -82,7 +82,8 @@ export function buildWhere(filters: Filters, p: Params, ctx: WhereContext, omit?
     const like = p.add(`%${escapeLike(q)}%`);
     const cols = [...NAME_COLS.map((c) => `sp.${c}`), 's.pid', 's.suffix', 's.grp'];
     const ors = cols.map((c) => `${c} ILIKE ${like}`);
-    if (/^#?\d+$/.test(q)) ors.push(`s.dex = ${p.add(Number(q.replace('#', '')))}`);
+    // at most 6 digits: longer numbers cannot be a dex and would overflow the integer column
+    if (/^#?\d{1,6}$/.test(q)) ors.push(`s.dex = ${p.add(Number(q.replace('#', '')))}`);
     where.push(`(${ors.join(' OR ')})`);
   }
 
