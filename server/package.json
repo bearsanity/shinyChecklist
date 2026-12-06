@@ -1,0 +1,38 @@
+{
+  "name": "@shiny/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsup",
+    "start": "node dist/migrate.js && node dist/index.js",
+    "migrate": "tsx src/migrate.ts",
+    "seed": "node dist/seed.js",
+    "seed:dev": "tsx src/seed.ts",
+    "fetch:types": "tsx src/scripts/fetch-types.ts",
+    "classify:report": "tsx src/scripts/classify-report.ts"
+  },
+  "dependencies": {
+    "@shiny/shared": "*",
+    "argon2": "^0.45.2",
+    "cookie-parser": "^1.4.7",
+    "csv-parse": "^7.0.3",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "helmet": "^8.1.0",
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.16.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.9",
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/supertest": "^6.0.3",
+    "supertest": "^7.1.0",
+    "tsup": "^8.5.0",
+    "tsx": "^4.20.0"
+  }
+}

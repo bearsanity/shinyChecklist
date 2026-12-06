@@ -1,0 +1,31 @@
+{
+  "name": "shiny-checklist",
+  "private": true,
+  "type": "module",
+  "description": "PERN-stack Pokémon GO shiny collection tracker (rewrite of rplus/pokemongo-shiny)",
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "npm run dev -w server & npm run dev -w web",
+    "build": "npm run build -w web && npm run build -w server",
+    "start": "npm run start -w server",
+    "migrate": "npm run migrate -w server",
+    "seed": "npm run seed -w server",
+    "seed:dev": "npm run seed:dev -w server",
+    "fetch:types": "npm run fetch:types -w server",
+    "classify:report": "npm run classify:report -w server",
+    "test": "vitest run",
+    "typecheck": "tsc -p shared && tsc -p server --noEmit && tsc -p web --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2",
+    "@types/node": "^22.0.0"
+  }
+}
