@@ -1,0 +1,67 @@
+import { useEffect, useMemo } from 'react';
+import { useShinies } from './hooks/useShinies';
+import { useStatuses } from './hooks/useStatuses';
+import { useT } from './i18n';
+import { applyStatusFilter, computeStats } from './lib/stats';
+import { useSettings } from './state/settings';
+import { useFilters } from './state/urlFilters';
+import { Grid } from './components/Grid';
+import { Header } from './components/Header';
+import { Toast } from './components/Toast';
+
+function useTheme() {
+  const { theme, uiLang } = useSettings();
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'system') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', theme);
+  }, [theme]);
+  useEffect(() => {
+    document.documentElement.lang = uiLang === 'zh' ? 'zh-Hant' : uiLang;
+  }, [uiLang]);
+}
+
+export function App() {
+  useTheme();
+  const t = useT();
+  const [filters] = useFilters();
+  const shinies = useShinies(filters);
+  const { statuses, setStatus } = useStatuses();
+
+  const groups = shinies.data?.groups;
+  const allItems = useMemo(() => groups?.flatMap((g) => g.items) ?? [], [groups]);
+  // header stats describe the filtered view, before the status filter (so "missing only" still shows progress)
+  const stats = useMemo(() => (groups ? computeStats(allItems, statuses) : null), [groups, allItems, statuses]);
+  const visibleGroups = useMemo(() => applyStatusFilter(groups ?? [], statuses, filters), [groups, statuses, filters]);
+
+  useEffect(() => {
+    document.title = stats ? `${t('app.title')} · ${stats.captured}/${stats.total}` : t('app.title');
+  }, [stats, t]);
+
+  return (
+    <>
+      <a className="skip-link" href="#grid">
+        {t('app.skip')}
+      </a>
+      <Header stats={stats} />
+      <main className="layout">
+        <section className="content" aria-busy={shinies.isFetching}>
+          {shinies.isError && (
+            <div className="notice error" role="alert">
+              {t('app.error')}{' '}
+              <button type="button" onClick={() => shinies.refetch()}>
+                {t('app.retry')}
+              </button>
+            </div>
+          )}
+          {shinies.isLoading && <p className="notice">{t('app.loading')}</p>}
+          {groups && !visibleGroups.length && <p className="notice">{t('app.empty')}</p>}
+          {groups && (
+            <Grid groups={visibleGroups} sort={filters.sort} statuses={statuses} onChange={setStatus} />
+          )}
+        </section>
+      </main>
+      <Toast />
+    </>
+  );
+}
