@@ -50,6 +50,12 @@ export function Grid({ groups, sort, statuses, onChange }: GridProps) {
   );
 
   const tileRowH = tile + 2 * PAD + ROW_GAP;
+  // server labels are English; localize generation / unknown-year headers
+  const headerLabel = (key: string, label: string) => {
+    const gen = /^h:gen(\d+)$/.exec(key);
+    if (gen) return Number(gen[1]) ? t('group.gen', { n: gen[1] }) : t('group.unknown');
+    return label === 'unknown' ? t('group.unknown') : label;
+  };
   const virtualizer = useWindowVirtualizer({
     count: rows.length,
     estimateSize: (i) => (rows[i]?.kind === 'header' ? HEADER_H : tileRowH),
@@ -82,7 +88,7 @@ export function Grid({ groups, sort, statuses, onChange }: GridProps) {
             >
               {row.kind === 'header' ? (
                 <h2 className="grid-header">
-                  {row.label} <span className="muted">({row.count})</span>
+                  {headerLabel(row.key, row.label)} <span className="muted">({row.count})</span>
                 </h2>
               ) : (
                 row.segments.map((seg) => (

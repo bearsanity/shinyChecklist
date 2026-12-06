@@ -10,6 +10,8 @@ import { AccountButton } from './components/AccountButton';
 import { FilterPanel } from './components/FilterPanel';
 import { ImportBanner } from './components/ImportBanner';
 import { Presets } from './components/Presets';
+import { SettingsDialog } from './components/SettingsDialog';
+import { ShareDialog } from './components/ShareDialog';
 import { Grid } from './components/Grid';
 import { Header } from './components/Header';
 import { Toast } from './components/Toast';
@@ -31,6 +33,7 @@ export function App() {
   const t = useT();
   const [filters, setFilters] = useFilters();
   const [showFilters, setShowFilters] = useState(() => window.innerWidth > 960);
+  const [dialog, setDialog] = useState<'settings' | 'share' | null>(null);
   const shinies = useShinies(filters);
   const { statuses, setStatus, signedIn } = useStatuses();
 
@@ -39,6 +42,7 @@ export function App() {
   // header stats describe the filtered view, before the status filter (so "missing only" still shows progress)
   const stats = useMemo(() => (groups ? computeStats(allItems, statuses) : null), [groups, allItems, statuses]);
   const visibleGroups = useMemo(() => applyStatusFilter(groups ?? [], statuses, filters), [groups, statuses, filters]);
+  const visibleItems = useMemo(() => visibleGroups.flatMap((g) => g.items), [visibleGroups]);
 
   useEffect(() => {
     document.title = stats ? `${t('app.title')} · ${stats.captured}/${stats.total}` : t('app.title');
@@ -66,6 +70,12 @@ export function App() {
                 {countActiveFilters(filters)}
               </span>
             )}
+          </button>
+          <button type="button" className="btn" onClick={() => setDialog('share')}>
+            {t('share.title')}
+          </button>
+          <button type="button" className="btn" onClick={() => setDialog('settings')}>
+            {t('settings.title')}
           </button>
           <AccountButton />
           </>
@@ -98,6 +108,8 @@ export function App() {
           )}
         </section>
       </main>
+      <SettingsDialog open={dialog === 'settings'} onClose={() => setDialog(null)} />
+      <ShareDialog open={dialog === 'share'} onClose={() => setDialog(null)} items={visibleItems} statuses={statuses} />
       <Toast />
     </>
   );
