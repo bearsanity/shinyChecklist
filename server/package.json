@@ -11,6 +11,7 @@
     "seed": "node dist/seed.js",
     "seed:dev": "tsx src/seed.ts",
     "fetch:types": "tsx src/scripts/fetch-types.ts",
+    "fetch:species-flags": "tsx src/scripts/fetch-species-flags.ts",
     "classify:report": "tsx src/scripts/classify-report.ts"
   },
   "dependencies": {

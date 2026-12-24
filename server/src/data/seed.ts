@@ -2,6 +2,7 @@ import { genOfDex } from '@shiny/shared';
 import type pg from 'pg';
 import { readNameCsv, readPmCsv } from './csv';
 import { prepareRows } from './rows';
+import { speciesFlags, type SpeciesFlagsCache } from './speciesFlags';
 import { formTypes, type TypesCache } from './types';
 
 export interface SeedReport {
@@ -35,13 +36,14 @@ async function bulkUpsert(
 }
 
 /**
- * Idempotent seed: upserts species (name.csv + cached types) and shinies (pm.csv + classify()).
+ * Idempotent seed: upserts species (name.csv + cached types and flags) and shinies (pm.csv + classify()).
  * Shiny ids are stable across reseeds (upsert on pid), so user statuses survive.
  * Rows that disappear from the CSV are retired as tombstones rather than deleted.
  */
 export async function seed(
   client: pg.ClientBase,
   types: TypesCache,
+  flags: SpeciesFlagsCache,
   opts: { log?: (s: string) => void } = {},
 ): Promise<SeedReport> {
   const log = opts.log ?? (() => {});
@@ -56,20 +58,24 @@ export async function seed(
   // species -----------------------------------------------------------------------------------
   const speciesRows = names.map((n) => {
     const t = types.species[String(n.dex)] ?? [];
+    const f = speciesFlags(flags, n.dex);
     return [
       n.dex, familyOf.get(n.dex) ?? null, genOfDex(n.dex), n.en || `#${n.dex}`,
       n.ko, n.zh, n.fr, n.de, n.es, n.it, n.ja, t[0] ?? null, t[1] ?? null,
+      f.legendary, f.mythical, f.ultraBeast,
     ];
   });
   await bulkUpsert(
     client,
     speciesRows,
-    (tuples) => `INSERT INTO species (dex, family_dex, gen, name_en, name_ko, name_zh, name_fr, name_de, name_es, name_it, name_ja, type1, type2)
+    (tuples) => `INSERT INTO species (dex, family_dex, gen, name_en, name_ko, name_zh, name_fr, name_de, name_es, name_it, name_ja, type1, type2,
+        is_legendary, is_mythical, is_ultra_beast)
       VALUES ${tuples}
       ON CONFLICT (dex) DO UPDATE SET
         family_dex = EXCLUDED.family_dex, gen = EXCLUDED.gen, name_en = EXCLUDED.name_en, name_ko = EXCLUDED.name_ko,
         name_zh = EXCLUDED.name_zh, name_fr = EXCLUDED.name_fr, name_de = EXCLUDED.name_de, name_es = EXCLUDED.name_es,
-        name_it = EXCLUDED.name_it, name_ja = EXCLUDED.name_ja, type1 = EXCLUDED.type1, type2 = EXCLUDED.type2`,
+        name_it = EXCLUDED.name_it, name_ja = EXCLUDED.name_ja, type1 = EXCLUDED.type1, type2 = EXCLUDED.type2,
+        is_legendary = EXCLUDED.is_legendary, is_mythical = EXCLUDED.is_mythical, is_ultra_beast = EXCLUDED.is_ultra_beast`,
   );
   const knownDex = new Set(names.map((n) => n.dex));
 

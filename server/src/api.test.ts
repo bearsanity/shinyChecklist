@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ShiniesResponse } from '@shiny/shared';
 import { createApp } from './app';
 import { seed } from './data/seed';
+import { readSpeciesFlags } from './data/speciesFlags';
 import { readTypesCache } from './data/types';
 import { migrate } from './migrate';
 
@@ -25,9 +26,9 @@ d('API (integration)', () => {
     await migrate('up', url);
     const client = await pool.connect();
     try {
-      await seed(client, readTypesCache()!);
+      await seed(client, readTypesCache()!, readSpeciesFlags());
       // second run must be a no-op (idempotent upsert)
-      await seed(client, readTypesCache()!);
+      await seed(client, readTypesCache()!, readSpeciesFlags());
     } finally {
       client.release();
     }
@@ -86,6 +87,26 @@ d('API (integration)', () => {
     const r = await get('?mega=only&primal=only');
     expect(r.total).toBe(54);
     expect(r.groups.flatMap((g) => g.items).every((i) => i.flags.mega || i.flags.primal)).toBe(true);
+  });
+
+  it('filters legendary, mythical and Ultra Beast species, in every form', async () => {
+    const all = await get();
+    const flagged = (dex: number) => {
+      const f = all.groups.flatMap((g) => g.items).find((i) => i.dex === dex)!.flags;
+      return (['legendary', 'mythical', 'ultrabeast'] as const).filter((k) => f[k]);
+    };
+    expect([150, 151, 793, 25].map(flagged)).toEqual([['legendary'], ['mythical'], ['ultrabeast'], []]);
+
+    for (const c of ['legendary', 'mythical', 'ultrabeast'] as const) {
+      const only = await get(`?${c}=only`);
+      expect(only.total).toBeGreaterThan(0);
+      expect(only.total).toBe(all.facets.cat[c]);
+      expect((await get(`?${c}=hide`)).total).toBe(all.total - only.total);
+    }
+    // costumes and Megas of a legendary are legendary too
+    const mewtwo = pids(all).filter((p) => /^pm150(\.|$)/.test(p));
+    expect(mewtwo.length).toBeGreaterThan(1);
+    expect(pids(await get('?legendary=only'))).toEqual(expect.arrayContaining(mewtwo));
   });
 
   it('per-region filters', async () => {
@@ -230,12 +251,14 @@ d('API (integration)', () => {
 
       const put = await a
         .put('/api/me/filters')
-        .send({ presets: [{ name: 'No costumes', query: 'gen=2,1&costume=hide' }, { name: 'Megas', query: 'mega=only' }] })
+        .send({ presets: [{ name: 'No costumes', query: 'gen=2,1&costume=hide' }, { name: 'Megas', query: 'mega=only' }, { name: 'UB', query: 'ultrabeast=only&legendary=hide' }] })
         .expect(200);
+      expect(put.body.presets[2].query).toBe('legendary=hide&ultrabeast=only');
       expect(put.body.presets[0].query).toBe('costume=hide&gen=1%2C2');
       expect((await a.get('/api/me/filters')).body.presets.map((p: { name: string }) => p.name)).toEqual([
         'Megas',
         'No costumes',
+        'UB',
       ]);
       await a.put('/api/me/filters').send({ presets: [{ name: 'bad', query: 'gen=99' }] }).expect(400);
       await a.put('/api/me/filters').send({ presets: [{ name: 'Megas', query: 'mega=only' }] }).expect(200);

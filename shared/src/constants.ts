@@ -28,10 +28,11 @@ export const NAME_LANGS = ['en', 'ja', 'ko', 'zh', 'fr', 'de', 'es', 'it'] as co
 export type NameLang = (typeof NAME_LANGS)[number];
 
 /**
- * Filterable categories. Each one maps to a boolean column (or region value) on `shinies`
+ * Filterable categories. Each one maps to a boolean column (or region value) on `shinies` or `species`
  * and can be set to show (default), hide, or only.
  */
 export const CATEGORIES = [
+  'legendary', 'mythical', 'ultrabeast',
   'costume', 'dynamax', 'gigantamax', 'alternate', 'mega', 'primal', 'shadow',
   'regional', 'alola', 'galarian', 'hisuian', 'paldean', 'gender', 'baby',
 ] as const;

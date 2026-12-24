@@ -4,9 +4,11 @@
  */
 import { readPmCsv } from '../data/csv';
 import { prepareRows } from '../data/rows';
+import { readSpeciesFlags, speciesFlags } from '../data/speciesFlags';
 import { BASE_FORM_TOKENS, isEventToken } from '../domain/classify';
 
 const { shinies, dropped } = prepareRows(readPmCsv());
+const speciesCache = readSpeciesFlags();
 const today = new Date().toISOString().slice(0, 10);
 
 const count = (pred: (s: (typeof shinies)[number]) => boolean) => shinies.filter(pred).length;
@@ -34,7 +36,10 @@ const flags: Array<[string, (s: (typeof shinies)[number]) => boolean]> = [
   ['is_alternate_form', (s) => s.c.isAlternateForm],
   ['is_gender_variant', (s) => s.c.isGenderVariant],
   ['is_baby', (s) => s.c.isBaby],
-  ['(no flag: plain / base form)', (s) =>
+  ['species is_legendary', (s) => speciesFlags(speciesCache, s.c.dex).legendary],
+  ['species is_mythical', (s) => speciesFlags(speciesCache, s.c.dex).mythical],
+  ['species is_ultra_beast', (s) => speciesFlags(speciesCache, s.c.dex).ultraBeast],
+  ['(no form flag: plain / base form)', (s) =>
     !s.c.isCostume && !s.c.isMega && !s.c.isPrimal && !s.c.isShadow && !s.c.isDynamax && !s.c.isGigantamax &&
     !s.c.region && !s.c.isAlternateForm && !s.c.isGenderVariant && !s.c.isBaby],
 ];

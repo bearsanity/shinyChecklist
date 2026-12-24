@@ -5,7 +5,7 @@ Generated from `data/pm.csv` by `npm run classify:report`.
 - CSV rows: 1498
 - Dropped (blank debut): 72
 - Tombstones (invalid, nonblank debut): 0
-- Future debut (hidden by default, as of 2026-12-06): 0
+- Future debut (hidden by default, as of 2026-12-24): 0
 - Stored rows: 1426
 
 ## Rows per flag
@@ -25,7 +25,10 @@ Generated from `data/pm.csv` by `npm run classify:report`.
 | is_alternate_form | 136 |
 | is_gender_variant | 13 |
 | is_baby | 32 |
-| (no flag: plain / base form) | 859 |
+| species is_legendary | 68 |
+| species is_mythical | 22 |
+| species is_ultra_beast | 9 |
+| (no form flag: plain / base form) | 859 |
 
 ## Per suffix token
 

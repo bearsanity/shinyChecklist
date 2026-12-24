@@ -7,7 +7,8 @@ accounts with synced progress, and saved filter presets.
 
 - **Grid** like the original: PokeMiners shiny icons grouped by family, English names, suffix and `#dex`.
   Click (or Enter/Space) cycles a tile through none → met → own → extra; keys `0`–`3` set a status directly.
-- **Filters** (all combinable, stored in the URL): Show / Hide / Only for costumes, Dynamax, Gigantamax,
+- **Filters** (all combinable, stored in the URL): Show / Hide / Only for Legendary, Mythical and
+  Ultra Beast species, costumes, Dynamax, Gigantamax,
   alternate forms, Mega, Primal, Shadow, regional forms (all or per region), gender variants and babies;
   generation and type multi-select; collection status (with *Missing only* / *Owned only*); search by name in
   any of 8 languages or `#dex`; debut date range; include unreleased; sort by family, dex or debut. Each option
@@ -21,7 +22,7 @@ accounts with synced progress, and saved filter presets.
 ## Repository layout
 
 ```
-data/          pm.csv, name.csv (from the original repo), types.json (cached PokeAPI data)
+data/          pm.csv, name.csv (from the original repo), types.json + species-flags.json (cached PokeAPI data)
 shared/        TypeScript shared by API and UI: filter schema + URL (de)serialization, constants, API types
 server/        Express API (TypeScript), node-pg-migrate SQL migrations, seed, classify()
 web/           React + Vite + TypeScript UI (TanStack Query, Zustand, @tanstack/react-virtual)
@@ -85,6 +86,7 @@ Production-style run (what Render does): `npm run build`, `npm run seed` (uses t
 | `npm run migrate` | apply pending migrations (`server/migrations/*.sql`, node-pg-migrate) |
 | `npm run seed:dev` / `npm run seed` | idempotent upsert of `data/*` into Postgres (TypeScript source / built dist) |
 | `npm run fetch:types` | re-fetch Pokémon types from PokeAPI into `data/types.json` (the seed only fetches if the file is missing) |
+| `npm run fetch:species-flags` | re-fetch the legendary / mythical flags from PokeAPI into `data/species-flags.json` (committed; the seed fails if it is missing) |
 | `npm run classify:report` | print the classification report (`> docs/CLASSIFICATION.md`) |
 | `npm test` | Vitest: shared, server and web unit tests; API integration tests when `TEST_DATABASE_URL` is set |
 | `npm run typecheck` | `tsc` over all three packages |
@@ -122,6 +124,11 @@ differs (Alolan Raichu, Mega Charizard X, Galarian Darmanitan, Crowned Zacian…
 `shinies.form_type1/form_type2`. The type filter matches either slot of the form's effective typing. In the
 build sandbox `pokeapi.co` was blocked, so the cache was produced from PokeAPI's own CSV data dump on GitHub
 (the fallback in `server/src/data/types.ts`); `npm run fetch:types` tries the PokeAPI GraphQL endpoint first.
+
+Legendary and mythical flags come from PokeAPI's `pokemon_species.csv` (`data/species-flags.json`) and go to
+`species.is_legendary` / `is_mythical`. Ultra Beasts are a fixed dex list (793–799, 803–806) in
+`server/src/data/speciesFlags.ts`, stored in `species.is_ultra_beast`, and count as Ultra Beasts only. The flags
+belong to the species, so every form and costume shares them.
 
 ### Row rules
 
@@ -186,7 +193,7 @@ All responses are JSON. Inputs are validated with zod (400 with `issues` on fail
 
 | param | values | default |
 |---|---|---|
-| `costume dynamax gigantamax alternate mega primal shadow regional alola galarian hisuian paldean gender baby` | `show` \| `hide` \| `only` | `show` |
+| `legendary mythical ultrabeast costume dynamax gigantamax alternate mega primal shadow regional alola galarian hisuian paldean gender baby` | `show` \| `hide` \| `only` | `show` |
 | `gen` | comma list of 1–9 | all |
 | `type` | comma list of the 18 types (matches type1 or type2) | all |
 | `status` | comma list of 0–3; applied only for signed-in users (the UI filters status client-side) | all |
@@ -285,5 +292,5 @@ saved progress, so use a paid database plan for anything you want to keep.
 ## Credits
 
 Data and original app: [rplus/pokemongo-shiny](https://github.com/rplus/pokemongo-shiny) (MIT).
-Images: [PokeMiners/pogo_assets](https://github.com/PokeMiners/pogo_assets) via jsDelivr. Names and types: [PokeAPI](https://pokeapi.co).
+Images: [PokeMiners/pogo_assets](https://github.com/PokeMiners/pogo_assets) via jsDelivr. Names, types and species flags: [PokeAPI](https://pokeapi.co).
 Pokémon and Pokémon GO are trademarks of Nintendo, Creatures, Game Freak and Niantic. This is an unofficial fan project.

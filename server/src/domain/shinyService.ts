@@ -32,6 +32,9 @@ export function rowToItem(r: Row): ShinyItem {
     type2: (r.type2 as string | null) ?? null,
     region: r.region === 'none' ? null : (r.region as Region),
     flags: {
+      legendary: r.is_legendary as boolean,
+      mythical: r.is_mythical as boolean,
+      ultrabeast: r.is_ultra_beast as boolean,
       costume: r.is_costume as boolean,
       mega: r.is_mega as boolean,
       primal: r.is_primal as boolean,

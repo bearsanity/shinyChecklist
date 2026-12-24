@@ -13,8 +13,11 @@ export class Params {
   }
 }
 
-/** SQL predicate for each category (alias s = shinies). */
+/** SQL predicate for each category (aliases: s = shinies, sp = species). */
 export const CATEGORY_SQL: Record<Category, string> = {
+  legendary: 'sp.is_legendary',
+  mythical: 'sp.is_mythical',
+  ultrabeast: 'sp.is_ultra_beast',
   costume: 's.is_costume',
   dynamax: 's.is_dynamax',
   gigantamax: 's.is_gigantamax',
@@ -114,6 +117,7 @@ export function buildListQuery(filters: Filters, ctx: WhereContext): { text: str
   ${TYPE1_SQL} AS type1, ${TYPE2_SQL} AS type2, s.region,
   s.is_costume, s.is_mega, s.is_primal, s.is_shadow, s.is_dynamax, s.is_gigantamax,
   s.is_alternate_form, s.is_gender_variant, s.is_baby,
+  sp.is_legendary, sp.is_mythical, sp.is_ultra_beast,
   sp.name_en, sp.name_ja, sp.name_ko, sp.name_zh, sp.name_fr, sp.name_de, sp.name_es, sp.name_it${statusCol}
 ${from}
 WHERE ${where}

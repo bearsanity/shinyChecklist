@@ -19,6 +19,7 @@
     "seed": "npm run seed -w server",
     "seed:dev": "npm run seed:dev -w server",
     "fetch:types": "npm run fetch:types -w server",
+    "fetch:species-flags": "npm run fetch:species-flags -w server",
     "classify:report": "npm run classify:report -w server",
     "test": "vitest run",
     "typecheck": "tsc -p shared && tsc -p server --noEmit && tsc -p web --noEmit"

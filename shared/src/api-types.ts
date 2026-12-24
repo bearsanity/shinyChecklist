@@ -3,6 +3,10 @@ import type { Category, NameLang, Region } from './constants';
 export type Names = Partial<Record<NameLang, string>>;
 
 export interface ShinyFlags {
+  /** species-level flags: the same for every form and costume */
+  legendary: boolean;
+  mythical: boolean;
+  ultrabeast: boolean;
   costume: boolean;
   mega: boolean;
   primal: boolean;
