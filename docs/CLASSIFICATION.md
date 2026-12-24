@@ -5,7 +5,7 @@ Generated from `data/pm.csv` by `npm run classify:report`.
 - CSV rows: 1498
 - Dropped (blank debut): 72
 - Tombstones (invalid, nonblank debut): 0
-- Future debut (hidden by default, as of 2026-12-24): 0
+- Future debut (hidden until then, as of 2026-12-24): 0
 - Stored rows: 1426
 
 ## Rows per flag

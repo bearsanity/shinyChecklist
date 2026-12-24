@@ -159,12 +159,12 @@ d('API (integration)', () => {
     expect((await get('?q=%25')).total).toBe(0);
   });
 
-  it('filters by debut range and sorts by debut', async () => {
-    const r = await get('?from=2025-01-01&to=2025-12-31&sort=debut');
-    const items = r.groups.flatMap((g) => g.items);
-    expect(items.length).toBeGreaterThan(0);
-    expect(items.every((i) => i.debut! >= '2025-01-01' && i.debut! <= '2025-12-31')).toBe(true);
-    expect(r.groups.map((g) => g.label)).toEqual(['2025']);
+  it('sorts by debut date, grouped by year', async () => {
+    const r = await get('?sort=debut');
+    const debuts = r.groups.flatMap((g) => g.items.map((i) => i.debut!));
+    expect(debuts.length).toBe(1426);
+    expect([...debuts].sort()).toEqual(debuts);
+    expect(r.groups.map((g) => g.label)).toEqual([...new Set(debuts.map((x) => x.slice(0, 4)))]);
   });
 
   it('sorts by dex grouped by generation', async () => {
@@ -174,13 +174,15 @@ d('API (integration)', () => {
     expect([...dex].sort((a, b) => a - b)).toEqual(dex);
   });
 
-  it('hides future debuts by default, tombstones always', async () => {
+  it('always hides future debuts and tombstones', async () => {
     await pool.query("UPDATE shinies SET debut = '2999-01-01' WHERE pid = 'pm1'");
     await pool.query("UPDATE shinies SET is_tombstone = true WHERE pid = 'pm2'");
     try {
-      expect(pids(await get())).not.toContain('pm1');
-      expect(pids(await get('?future=1'))).toContain('pm1');
-      expect(pids(await get('?future=1'))).not.toContain('pm2');
+      for (const qs of ['', '?future=1']) {
+        const listed = pids(await get(qs));
+        expect(listed).not.toContain('pm1');
+        expect(listed).not.toContain('pm2');
+      }
     } finally {
       await pool.query("UPDATE shinies SET debut = '2018-03-25' WHERE pid = 'pm1'");
       await pool.query("UPDATE shinies SET is_tombstone = false WHERE pid = 'pm2'");
@@ -191,7 +193,6 @@ d('API (integration)', () => {
     const r = await request(app).get('/api/shinies?gen=12').expect(400);
     expect(r.body.error).toBe('invalid_request');
     await request(app).get('/api/shinies?costume=maybe').expect(400);
-    await request(app).get('/api/shinies?from=yesterday').expect(400);
     await request(app).get('/api/shinies?unknown=1').expect(400);
     await request(app).get(`/api/shinies?q=${"x');DROP TABLE users;--"}`).expect(200);
   });
@@ -245,7 +246,7 @@ d('API (integration)', () => {
       await a.post('/api/auth/register').send({ email: 'old@example.com', password: 'pikachu123' }).expect(201);
       const r = await a
         .put('/api/me/filters')
-        .send({ presets: [{ name: 'old', query: 'primal=only&status=0,1' }] })
+        .send({ presets: [{ name: 'old', query: 'primal=only&status=0,1&from=2020-01-01&to=2021-01-01&future=1' }] })
         .expect(200);
       expect(r.body.presets).toEqual([{ name: 'old', query: 'mega=only&status=0' }]);
     });

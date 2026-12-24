@@ -12,7 +12,7 @@ accounts with synced progress, and saved filter presets.
   Ultra Beast species, costumes, Dynamax, Gigantamax,
   alternate forms, Megas (including Primals), Shadow, regional forms (all or per region), gender variants and babies;
   generation and type multi-select; collection status (with *Missing only* / *Caught only*); search by name in
-  any of 8 languages or `#dex`; debut date range; include unreleased; sort by family, dex or debut. Each option
+  any of 8 languages or `#dex`; sort by family, dex or debut. Each option
   shows how many shinies it affects.
 - **Tracking** works anonymously (localStorage). Creating an account imports that progress; signed-in clicks
   sync to Postgres with optimistic, batched updates.
@@ -134,7 +134,7 @@ belong to the species, so every form and costume shares them.
 ### Row rules
 
 - **Blank debut** → dropped (72 rows today: unreleased species such as `pm489`, `pm718`, most of Gen 8).
-- **Future debut** → stored, hidden unless `future=1` (computed at query time, so rows appear on their date).
+- **Future debut** → stored, always hidden until that date (computed at query time, so rows appear on their date).
 - **Invalid but nonblank debut** → stored as a hidden tombstone (`is_tombstone`); none in the current CSV.
 - **Rows that disappear from the CSV** on a reseed → retired as tombstones instead of deleted, so user
   statuses survive. Upserts key on `pid`, so shiny ids are stable across reseeds.
@@ -199,9 +199,10 @@ All responses are JSON. Inputs are validated with zod (400 with `issues` on fail
 | `type` | comma list of the 18 types (matches type1 or type2) | all |
 | `status` | comma list of `0` none, `2` caught, `3` lucky; applied only for signed-in users (the UI filters status client-side) | all |
 | `q` | text, matched against names in all 8 languages, pid, suffix, group; `#25` / `25` matches dex | — |
-| `from`, `to` | `YYYY-MM-DD` debut range | — |
 | `sort` | `family` \| `dex` \| `debut` | `family` |
-| `future` | `1` to include future debuts | `0` |
+
+Parameters from older links and presets still work: `primal` is read as `mega` (unless `mega` is set), and `from`,
+`to`, `future` and status `1` are ignored.
 
 Semantics: every `hide` excludes (AND). All `only` categories are combined with OR (`mega=only&baby=only`
 shows Megas and babies), then ANDed with everything else. Response:
@@ -278,7 +279,7 @@ saved progress, so use a paid database plan for anything you want to keep.
 
 - Reimplemented in React. No Svelte code was carried over. The data files are reused as they are.
 - Filtering runs in Postgres instead of generated CSS selectors, and adds tri-state categories, per-region,
-  type, date and text filters.
+  type and text filters.
 - Progress syncs to an account. The original stored named snapshots in the browser and shared progress through
   a status string in the URL. Here the URL carries filters only.
 

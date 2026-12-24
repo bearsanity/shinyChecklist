@@ -135,7 +135,7 @@ export async function seed(
   log(`dropped (blank debut): ${report.dropped.length}`);
   log(`tombstones (invalid debut): ${report.tombstones.length}${list(report.tombstones)}`);
   log(`retired (no longer in CSV): ${report.retired.length}${list(report.retired)}`);
-  log(`future debut (hidden by default): ${report.future.length}${list(report.future)}`);
+  log(`future debut (hidden until then): ${report.future.length}${list(report.future)}`);
   if (duplicates.length) log(`duplicate pids ignored: ${duplicates.join(', ')}`);
   if (report.unplaced.length) {
     log(`classify() could not place ${report.unplaced.length} pid(s):`);

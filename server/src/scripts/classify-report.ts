@@ -18,7 +18,7 @@ out.push(`Generated from \`data/pm.csv\` by \`npm run classify:report\`.`, '');
 out.push(`- CSV rows: ${shinies.length + dropped.length}`);
 out.push(`- Dropped (blank debut): ${dropped.length}`);
 out.push(`- Tombstones (invalid, nonblank debut): ${count((s) => s.isTombstone)}`);
-out.push(`- Future debut (hidden by default, as of ${today}): ${count((s) => !!s.debut && s.debut > today)}`);
+out.push(`- Future debut (hidden until then, as of ${today}): ${count((s) => !!s.debut && s.debut > today)}`);
 out.push(`- Stored rows: ${shinies.length}`, '');
 
 out.push('## Rows per flag', '', '| flag | rows |', '|---|---:|');

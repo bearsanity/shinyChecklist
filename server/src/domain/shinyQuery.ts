@@ -61,9 +61,8 @@ function escapeLike(s: string): string {
 export function buildWhere(filters: Filters, p: Params, ctx: WhereContext, omit?: FacetKey): string {
   const where: string[] = ['NOT s.is_tombstone'];
 
-  if (!filters.future) where.push(`(s.debut IS NULL OR s.debut <= ${p.add(ctx.today)}::date)`);
-  if (filters.from) where.push(`s.debut >= ${p.add(filters.from)}::date`);
-  if (filters.to) where.push(`s.debut <= ${p.add(filters.to)}::date`);
+  // unreleased shinies stay hidden until their debut date
+  where.push(`(s.debut IS NULL OR s.debut <= ${p.add(ctx.today)}::date)`);
 
   const only: string[] = [];
   for (const c of CATEGORIES) {

@@ -8,7 +8,7 @@ const f = (over: Partial<Filters>): Filters => ({ ...DEFAULT_FILTERS, ...over })
 describe('shiny query builder', () => {
   it('never interpolates user input', () => {
     const evil = "'; DROP TABLE users; --";
-    const q = buildListQuery(f({ q: evil, from: '2020-01-01', type: ['fire'], gen: [1] }), ctx);
+    const q = buildListQuery(f({ q: evil, type: ['fire'], gen: [1] }), ctx);
     expect(q.text).not.toContain('DROP TABLE');
     expect(q.values).toContain(`%${evil}%`);
     const facets = buildFacetQuery(f({ q: evil }), ctx);
@@ -39,10 +39,9 @@ describe('shiny query builder', () => {
     expect(p2.values).toContain(25);
   });
 
-  it('includes future debuts only on request, never tombstones', () => {
-    expect(buildWhere(f({}), new Params(), ctx)).toContain('s.debut <=');
-    const w = buildWhere(f({ future: true }), new Params(), ctx);
-    expect(w).not.toContain('s.debut <=');
+  it('never lists future debuts or tombstones', () => {
+    const w = buildWhere(f({}), new Params(), ctx);
+    expect(w).toContain('s.debut <=');
     expect(w).toContain('NOT s.is_tombstone');
   });
 

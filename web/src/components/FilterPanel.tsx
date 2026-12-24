@@ -228,38 +228,6 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend>{t('filters.debut')}</legend>
-        <div className="row">
-          <label>
-            {t('filters.from')}
-            <input
-              type="date"
-              value={filters.from ?? ''}
-              max={filters.to ?? undefined}
-              onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value || null }))}
-            />
-          </label>
-          <label>
-            {t('filters.to')}
-            <input
-              type="date"
-              value={filters.to ?? ''}
-              min={filters.from ?? undefined}
-              onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value || null }))}
-            />
-          </label>
-        </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={filters.future}
-            onChange={(e) => setFilters((f) => ({ ...f, future: e.target.checked }), 'push')}
-          />
-          {t('filters.future')}
-        </label>
-      </fieldset>
-
       {presets}
     </aside>
   );

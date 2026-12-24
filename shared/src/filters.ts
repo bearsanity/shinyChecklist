@@ -11,11 +11,7 @@ export interface Filters {
   /** Status values to keep; empty = all. Applied client-side for anonymous users. */
   status: number[];
   q: string;
-  from: string | null;
-  to: string | null;
   sort: Sort;
-  /** Include shinies whose debut date is in the future. */
-  future: boolean;
 }
 
 export const DEFAULT_FILTERS: Filters = Object.freeze({
@@ -24,16 +20,8 @@ export const DEFAULT_FILTERS: Filters = Object.freeze({
   type: [],
   status: [],
   q: '',
-  from: null,
-  to: null,
   sort: 'family',
-  future: false,
 }) as Filters;
-
-const isoDate = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD')
-  .refine((s) => !Number.isNaN(Date.parse(s)), 'invalid date');
 
 function listItems(v: unknown): string[] {
   const arr = Array.isArray(v) ? v : [v];
@@ -58,10 +46,7 @@ export const filterQuerySchema = z
     type: csvList(z.string().toLowerCase().refine((t) => (TYPES as readonly string[]).includes(t), 'unknown type')),
     status: csvList(z.coerce.number().int().refine((n) => (STATUSES as readonly number[]).includes(n), 'unknown status')),
     q: z.string().trim().max(100).optional(),
-    from: isoDate.optional(),
-    to: isoDate.optional(),
     sort: z.enum(SORTS).optional(),
-    future: z.enum(['0', '1', 'true', 'false']).optional(),
   })
   .strict();
 
@@ -70,9 +55,10 @@ type RawQuery = Record<string, unknown>;
 /**
  * Links and presets saved by older versions may use parameters that no longer exist. Primal is part of
  * mega now, so it carries over unless mega is set. Status 1 ("met") is dropped: 0,1 becomes 0.
+ * The debut-date parameters are ignored.
  */
 function upgradeLegacyQuery(query: RawQuery): RawQuery {
-  const { primal, ...rest } = query;
+  const { primal, from: _from, to: _to, future: _future, ...rest } = query;
   if (rest.mega === undefined && triState.safeParse(primal).success) rest.mega = primal;
   if (rest.status !== undefined) rest.status = listItems(rest.status).filter((s) => s !== '1');
   return rest;
@@ -90,10 +76,7 @@ function fromParsed(p: z.infer<typeof filterQuerySchema>): Filters {
     type: [...new Set(p.type as string[])].sort(),
     status: [...new Set(p.status as number[])].sort((a, b) => a - b),
     q: p.q ?? '',
-    from: p.from ?? null,
-    to: p.to ?? null,
     sort: p.sort ?? 'family',
-    future: p.future === '1' || p.future === 'true',
   };
 }
 
@@ -143,10 +126,7 @@ export function serializeFilters(f: Filters, opts: { includeStatus?: boolean } =
   if (f.type.length) p.set('type', [...f.type].sort().join(','));
   if (includeStatus && f.status.length && f.status.length < STATUSES.length) p.set('status', [...f.status].sort().join(','));
   if (f.q.trim()) p.set('q', f.q.trim());
-  if (f.from) p.set('from', f.from);
-  if (f.to) p.set('to', f.to);
   if (f.sort !== 'family') p.set('sort', f.sort);
-  if (f.future) p.set('future', '1');
   return p;
 }
 
@@ -157,8 +137,6 @@ export function countActiveFilters(f: Filters): number {
   if (f.type.length) n++;
   if (f.status.length && f.status.length < STATUSES.length) n++;
   if (f.q.trim()) n++;
-  if (f.from || f.to) n++;
-  if (f.future) n++;
   return n;
 }
 

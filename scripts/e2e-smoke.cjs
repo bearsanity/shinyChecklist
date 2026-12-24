@@ -48,6 +48,14 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   assert((await page.evaluate(() => location.search)).endsWith('status=0'), 'missing only hides caught');
   await page.getByRole('button', { name: 'All', exact: true }).click();
 
+  // links made by older versions still open
+  await page.goto(base + '/?primal=only&status=0,1&from=2020-01-01&future=1');
+  await page.waitForSelector('.tile[data-pid="pm382.fPRIMAL"]');
+  assert(await page.getByRole('radiogroup', { name: /^Mega/ }).getByRole('radio', { name: 'Only' }).isChecked(), 'old primal link opens as mega');
+  assert(await page.getByRole('button', { name: 'Missing only' }).getAttribute('aria-pressed') === 'true', 'old status=0,1 opens as missing only');
+  await page.goto(base + '/?costume=hide');
+  await page.waitForSelector('.tile');
+
   // register with import
   const email = `e2e${Date.now()}@example.com`;
   await page.getByRole('button', { name: 'Sign in' }).click();
