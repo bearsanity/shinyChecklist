@@ -32,12 +32,16 @@ export function App() {
   const [showFilters, setShowFilters] = useState(() => window.innerWidth > 960);
   const [dialog, setDialog] = useState<'settings' | 'share' | null>(null);
   const shinies = useShinies(filters);
-  const { statuses, setStatus, signedIn } = useStatuses();
+  const { statuses, setStatus, signedIn, state, retry } = useStatuses();
+  const ready = state === 'ready';
 
   const groups = shinies.data?.groups;
   const allItems = useMemo(() => groups?.flatMap((g) => g.items) ?? [], [groups]);
   // header stats describe the filtered view, before the status filter (so "missing only" still shows progress)
-  const stats = useMemo(() => (groups ? computeStats(allItems, statuses) : null), [groups, allItems, statuses]);
+  const stats = useMemo(
+    () => (groups && ready ? computeStats(allItems, statuses) : null),
+    [groups, ready, allItems, statuses],
+  );
   const visibleGroups = useMemo(() => applyStatusFilter(groups ?? [], statuses, filters), [groups, statuses, filters]);
   const visibleItems = useMemo(() => visibleGroups.flatMap((g) => g.items), [visibleGroups]);
 
@@ -98,10 +102,24 @@ export function App() {
               </button>
             </div>
           )}
+          {state === 'error' && (
+            <div className="notice error" role="alert">
+              {t('sync.loadError')}{' '}
+              <button type="button" onClick={() => void retry()}>
+                {t('app.retry')}
+              </button>
+            </div>
+          )}
           {shinies.isLoading && <p className="notice">{t('app.loading')}</p>}
-          {groups && !visibleGroups.length && <p className="notice">{t('app.empty')}</p>}
+          {groups && ready && !visibleGroups.length && <p className="notice">{t('app.empty')}</p>}
           {groups && (
-            <Grid groups={visibleGroups} sort={filters.sort} statuses={statuses} onChange={setStatus} />
+            <Grid
+              groups={visibleGroups}
+              sort={filters.sort}
+              statuses={statuses}
+              disabled={!ready}
+              onChange={setStatus}
+            />
           )}
         </section>
       </main>

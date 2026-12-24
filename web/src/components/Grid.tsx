@@ -30,6 +30,7 @@ interface GridProps {
   groups: ShinyGroup[];
   sort: Sort;
   statuses: Record<string, number>;
+  disabled: boolean;
   onChange: (pid: string, status: number) => void;
 }
 
@@ -37,7 +38,7 @@ interface GridProps {
  * Virtualized grid: groups are packed into fixed-height rows (see packRows) and only rows near the
  * viewport are mounted, so 1,400+ tiles stay cheap. Images also lazy-load.
  */
-export function Grid({ groups, sort, statuses, onChange }: GridProps) {
+export function Grid({ groups, sort, statuses, disabled, onChange }: GridProps) {
   const t = useT();
   const { tileSize, showName, showSuffix } = useSettings();
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -105,6 +106,7 @@ export function Grid({ groups, sort, statuses, onChange }: GridProps) {
                         status={statuses[item.pid] ?? 0}
                         showName={showName}
                         showSuffix={showSuffix}
+                        disabled={disabled}
                         onChange={onChange}
                         t={t}
                       />

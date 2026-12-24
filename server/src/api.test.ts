@@ -5,7 +5,7 @@
  */
 import pg from 'pg';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ShiniesResponse } from '@shiny/shared';
 import { createApp } from './app';
 import { seed } from './data/seed';
@@ -184,6 +184,35 @@ d('API (integration)', () => {
       expect(pids(owned).sort()).toEqual(['pm25', 'pm4']);
 
       await a.put('/api/me/status').send({ pid: 'pm25', status: 7 }).expect(400);
+    });
+
+    it('leaves no user behind when sign-up fails', async () => {
+      const users = async (email: string) =>
+        (await pool.query('SELECT 1 FROM users WHERE email = $1', [email])).rowCount;
+      // invalid imported pid
+      await agent()
+        .post('/api/auth/register')
+        .send({ email: 'badimport@example.com', password: 'pikachu123', statuses: { 'not-a-pid': 2 } })
+        .expect(400);
+      expect(await users('badimport@example.com')).toBe(0);
+
+      // the last write (session insert) fails
+      await pool.query(`CREATE FUNCTION test_fail() RETURNS trigger LANGUAGE plpgsql AS
+        $$ BEGIN RAISE EXCEPTION 'forced failure'; END $$;
+        CREATE TRIGGER test_fail BEFORE INSERT ON sessions EXECUTE FUNCTION test_fail()`);
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        const r = await agent()
+          .post('/api/auth/register')
+          .send({ email: 'rollback@example.com', password: 'pikachu123', statuses: { pm25: 2 } })
+          .expect(500);
+        expect(r.headers['set-cookie']).toBeUndefined();
+        expect(await users('rollback@example.com')).toBe(0);
+      } finally {
+        logged.mockRestore();
+        await pool.query('DROP FUNCTION test_fail() CASCADE');
+      }
+      await agent().post('/api/auth/register').send({ email: 'rollback@example.com', password: 'pikachu123' }).expect(201);
     });
 
     it('rejects duplicate email, wrong password, unknown user', async () => {

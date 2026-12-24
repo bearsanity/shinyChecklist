@@ -91,6 +91,7 @@ const en = {
   'auth.error.email_taken': 'That email is already registered.',
   'auth.error.too_many_requests': 'Too many attempts, try again later.',
   'auth.error.generic': 'Something went wrong.',
+  'sync.loadError': 'Could not load your collection, so editing is off.',
   'sync.error': 'Could not save your change; reloaded from the server.',
   'close': 'Close',
 };

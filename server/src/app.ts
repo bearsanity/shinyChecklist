@@ -3,19 +3,20 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import argon2 from 'argon2';
 import cookieParser from 'cookie-parser';
+import type pg from 'pg';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { z, ZodError } from 'zod';
 import { parseFiltersLenient, parseFiltersStrict, serializeFilters } from '@shiny/shared';
-import { createSession, destroySession, loadUser, requireUser } from './auth/session';
+import { createSession, destroySession, loadUser, requireUser, setSessionCookie } from './auth/session';
 import { config } from './config';
-import type { Queryable } from './db';
+import { withTransaction } from './db';
 import { listShinies } from './domain/shinyService';
 import { getStatuses, putStatuses, statusItem, statusItems } from './domain/statusService';
 
 export interface AppOptions {
-  db: Queryable;
+  db: pg.Pool;
   sessionSecret: string;
   /** requests per window for auth routes */
   authRateLimit?: number;
@@ -117,23 +118,27 @@ export function createApp(opts: AppOptions) {
 
   api.post('/auth/register', authLimiter, async (req, res) => {
     const body = registerBody.parse(req.body);
+    // everything is validated before the first write
+    const items = statusItems.parse(Object.entries(body.statuses ?? {}).map(([pid, status]) => ({ pid, status })));
     const hash = await argon2.hash(body.password, { type: argon2.argon2id });
-    const inserted = await db.query<{ id: number; email: string }>(
-      `INSERT INTO users (email, password_hash) VALUES ($1, $2)
-       ON CONFLICT ((lower(email))) DO NOTHING RETURNING id, email`,
-      [body.email, hash],
-    );
-    const user = inserted.rows[0];
-    if (!user) {
+    // all or nothing: a failed sign-up must not leave an account behind
+    const created = await withTransaction(async (tx) => {
+      const inserted = await tx.query<{ id: number; email: string }>(
+        `INSERT INTO users (email, password_hash) VALUES ($1, $2)
+         ON CONFLICT ((lower(email))) DO NOTHING RETURNING id, email`,
+        [body.email, hash],
+      );
+      const user = inserted.rows[0];
+      if (!user) return null;
+      const { updated } = await putStatuses(tx, user.id, items, 'max');
+      return { user, imported: updated, token: await createSession(tx, user.id) };
+    }, db);
+    if (!created) {
       res.status(409).json({ error: 'email_taken' });
       return;
     }
-    let imported = 0;
-    if (body.statuses) {
-      const items = statusItems.parse(Object.entries(body.statuses).map(([pid, status]) => ({ pid, status })));
-      imported = (await putStatuses(db, user.id, items, 'max')).updated;
-    }
-    await createSession(db, res, user.id);
+    const { user, imported, token } = created;
+    setSessionCookie(res, token);
     res.status(201).json({ user, imported });
   });
 
@@ -151,7 +156,7 @@ export function createApp(opts: AppOptions) {
       res.status(401).json({ error: 'invalid_credentials' });
       return;
     }
-    await createSession(db, res, row.id);
+    setSessionCookie(res, await createSession(db, row.id));
     res.json({ user: { id: row.id, email: row.email } });
   });
 

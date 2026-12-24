@@ -25,7 +25,8 @@ export function ImportBanner() {
       // merge=max: importing never downgrades what the account already has
       for (let i = 0; i < items.length; i += 5000) await api.putStatuses(items.slice(i, i + 5000), 'max');
       useLocalStatus.getState().markImported();
-      await qc.invalidateQueries({ queryKey: STATUS_KEY });
+      // reset, not invalidate: tiles stay locked until the merged collection is loaded
+      await qc.resetQueries({ queryKey: STATUS_KEY });
     } catch {
       toast('auth.error.generic');
     } finally {

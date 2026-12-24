@@ -329,10 +329,14 @@ select {
   text-align: left;
   transition: transform 0.08s ease, background-color 0.15s;
 }
-.tile:hover {
+.tile:disabled {
+  cursor: progress;
+  opacity: 0.5;
+}
+.tile:hover:not(:disabled) {
   transform: translateY(-1px);
 }
-.tile:active {
+.tile:active:not(:disabled) {
   transform: scale(0.97);
 }
 .tile-img {

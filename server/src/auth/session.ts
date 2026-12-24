@@ -30,12 +30,17 @@ export function cookieOptions() {
   };
 }
 
-export async function createSession(db: Queryable, res: Response, userId: number): Promise<void> {
+/** Stores a new session and returns its raw token; send it with setSessionCookie once committed. */
+export async function createSession(db: Queryable, userId: number): Promise<string> {
   const token = randomBytes(32).toString('base64url');
   await db.query(
     `INSERT INTO sessions (id, user_id, expires_at) VALUES ($1, $2, now() + make_interval(days => $3))`,
     [hashToken(token), userId, config.sessionDays],
   );
+  return token;
+}
+
+export function setSessionCookie(res: Response, token: string): void {
   res.cookie(SESSION_COOKIE, token, cookieOptions());
 }
 

@@ -1,6 +1,7 @@
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { api } from '../api';
+import { collectionState, StatusBatcher } from '../lib/statusSync';
 import { useLocalStatus } from '../state/localStatus';
 import { useToast } from '../state/toast';
 import { useMe } from './useMe';
@@ -8,36 +9,6 @@ import { useMe } from './useMe';
 const EMPTY: Record<string, number> = {};
 
 export const STATUS_KEY = ['me', 'status'] as const;
-
-/** Coalesces rapid clicks into one bulk PUT per ~400ms. */
-class StatusBatcher {
-  private pending = new Map<string, number>();
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  constructor(
-    private qc: QueryClient,
-    private onError: () => void,
-  ) {}
-
-  queue(pid: string, status: number) {
-    this.pending.set(pid, status);
-    if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.flush(), 400);
-  }
-
-  async flush() {
-    this.timer = null;
-    if (!this.pending.size) return;
-    const items = [...this.pending].map(([pid, status]) => ({ pid, status }));
-    this.pending.clear();
-    try {
-      await api.putStatuses(items);
-    } catch {
-      // roll back the optimistic update by reloading the truth from the server
-      await this.qc.invalidateQueries({ queryKey: STATUS_KEY });
-      this.onError();
-    }
-  }
-}
 
 /**
  * One interface for both modes: signed-in users read/write the server (optimistic, batched);
@@ -50,15 +21,27 @@ export function useStatuses() {
   const localStatuses = useLocalStatus((s) => s.statuses);
   const toast = useToast((s) => s.show);
 
+  const batcher = useRef<StatusBatcher | null>(null);
+  if (!batcher.current) {
+    batcher.current = new StatusBatcher(api.syncStatuses, () => {
+      // roll back the optimistic update: drop it and lock the tiles until the server's version is loaded
+      void qc.resetQueries({ queryKey: STATUS_KEY });
+      toast('sync.error');
+    });
+  }
+
   const remote = useQuery({
     queryKey: STATUS_KEY,
-    queryFn: async () => (await api.statuses()).statuses,
+    queryFn: async () => {
+      // send queued clicks first, so a reload can't return a version without them
+      await batcher.current!.flush();
+      return (await api.statuses()).statuses;
+    },
     enabled: signedIn,
     staleTime: 60_000,
   });
-
-  const batcher = useRef<StatusBatcher | null>(null);
-  if (!batcher.current) batcher.current = new StatusBatcher(qc, () => toast('sync.error'));
+  const state = collectionState({ isPending: me.isPending, signedIn }, remote);
+  const ready = state === 'ready';
 
   useEffect(() => {
     const b = batcher.current!;
@@ -69,6 +52,7 @@ export function useStatuses() {
 
   const setStatus = useCallback(
     (pid: string, status: number) => {
+      if (!ready) return;
       if (signedIn) {
         // don't let an in-flight refetch overwrite the optimistic value
         void qc.cancelQueries({ queryKey: STATUS_KEY });
@@ -83,9 +67,9 @@ export function useStatuses() {
         useLocalStatus.getState().setStatus(pid, status);
       }
     },
-    [signedIn, qc],
+    [ready, signedIn, qc],
   );
 
   const statuses = signedIn ? (remote.data ?? EMPTY) : localStatuses;
-  return { statuses, setStatus, signedIn, loading: signedIn && remote.isLoading };
+  return { statuses, setStatus, signedIn, state, retry: remote.refetch };
 }

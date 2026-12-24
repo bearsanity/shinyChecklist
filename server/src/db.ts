@@ -16,8 +16,11 @@ export const pool = new pg.Pool({ ...pgConfig(), max: 10 });
 
 export type Queryable = Pick<pg.Pool | pg.PoolClient, 'query'>;
 
-export async function withTransaction<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
-  const client = await pool.connect();
+export async function withTransaction<T>(
+  fn: (client: pg.PoolClient) => Promise<T>,
+  db: pg.Pool = pool,
+): Promise<T> {
+  const client = await db.connect();
   try {
     await client.query('BEGIN');
     const result = await fn(client);

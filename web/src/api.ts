@@ -9,13 +9,18 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function request<T>(
+  method: string,
+  url: string,
+  body?: unknown,
+  opts: { signal?: AbortSignal; keepalive?: boolean } = {},
+): Promise<T> {
   const res = await fetch(url, {
     method,
     credentials: 'same-origin',
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal,
+    ...opts,
   });
   if (!res.ok) {
     let code = `http_${res.status}`;
@@ -31,7 +36,7 @@ async function request<T>(method: string, url: string, body?: unknown, signal?: 
 
 export const api = {
   shinies: (query: string, signal?: AbortSignal) =>
-    request<ShiniesResponse>('GET', `/api/shinies${query ? `?${query}` : ''}`, undefined, signal),
+    request<ShiniesResponse>('GET', `/api/shinies${query ? `?${query}` : ''}`, undefined, { signal }),
   me: () => request<MeResponse>('GET', '/api/auth/me'),
   login: (email: string, password: string) =>
     request<{ user: { id: number; email: string } }>('POST', '/api/auth/login', { email, password }),
@@ -45,6 +50,12 @@ export const api = {
   statuses: () => request<StatusMapResponse>('GET', '/api/me/status'),
   putStatuses: (items: Array<{ pid: string; status: number }>, merge: 'overwrite' | 'max' = 'overwrite') =>
     request<{ updated: number; unknown: string[] }>('PUT', '/api/me/status', { items, merge }),
+  /**
+   * Click sync. keepalive lets the request finish after the tab closes; the browser caps such bodies at
+   * 64 KiB, so bulk imports must use putStatuses.
+   */
+  syncStatuses: (items: Array<{ pid: string; status: number }>) =>
+    request<{ updated: number; unknown: string[] }>('PUT', '/api/me/status', { items }, { keepalive: true }),
   presets: () => request<{ presets: FilterPreset[] }>('GET', '/api/me/filters'),
   putPresets: (presets: FilterPreset[]) => request<{ presets: FilterPreset[] }>('PUT', '/api/me/filters', { presets }),
 };

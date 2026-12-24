@@ -58,6 +58,39 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   const server2 = await page.evaluate(() => fetch('/api/me/status').then(r => r.json()));
   assert(server2.statuses.pm7 === 1, 'batched PUT synced');
 
+  // a click just before leaving the page is still saved
+  await t7.click();
+  await page.goto('about:blank');
+  await page.waitForTimeout(500);
+  await page.goto(base + '/');
+  await page.waitForSelector('.tile:not(:disabled)');
+  const afterLeave = (await page.evaluate(() => fetch('/api/me/status').then(r => r.json()))).statuses.pm7;
+  assert(afterLeave === 2, 'click right before leaving is saved');
+
+  // tiles are locked while the account and its collection load
+  let failStatus = true;
+  const slow = async route => { await new Promise(r => setTimeout(r, 700)); await route.continue(); };
+  await page.route('**/api/auth/me', slow);
+  await page.route('**/api/me/status', route => failStatus ? route.fulfill({ status: 500, json: { error: 'x' } }) : slow(route));
+  const before = await page.evaluate(() => localStorage.getItem('shiny.status'));
+  await page.goto(base + '/?costume=hide');
+  await page.waitForSelector('.tile[data-pid="pm7"]:disabled');
+  await t7.click({ force: true });
+  await t7.dispatchEvent('keydown', { key: '2' });
+  const alert = page.getByRole('alert').filter({ hasText: 'Could not load your collection' });
+  await alert.waitFor({ timeout: 20000 });
+  assert(await t7.isDisabled(), 'tiles stay locked when the collection fails to load');
+  failStatus = false;
+  await alert.getByRole('button', { name: 'Retry' }).click();
+  await page.waitForSelector('.tile[data-pid="pm7"]:disabled');
+  await t7.click({ force: true });
+  await page.waitForSelector('.tile[data-pid="pm7"].status-2:not(:disabled)');
+  await page.waitForTimeout(600);
+  const kept = await page.evaluate(() => fetch('/api/me/status').then(r => r.json()));
+  assert(kept.statuses.pm7 === 2 && kept.statuses.pm1 === 2, 'clicks while loading change nothing on the server');
+  assert(await page.evaluate(() => localStorage.getItem('shiny.status')) === before, 'clicks while loading do not reach localStorage');
+  await page.unroute('**/api/auth/me'); await page.unroute('**/api/me/status');
+
   // preset
   await page.getByLabel('Preset name').fill('No costumes');
   await page.getByRole('button', { name: 'Save current filters' }).click();
@@ -70,7 +103,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   assert(true, 'preset applies');
 
   // reload keeps server state; cookie flags
-  await page.reload(); await page.waitForSelector('.tile[data-pid="pm7"].status-1');
+  await page.reload(); await page.waitForSelector('.tile[data-pid="pm7"].status-2');
   assert(true, 'status persists after reload');
   const cookies = await ctx.cookies();
   assert(cookies.find(c => c.name === 'sid')?.httpOnly, 'session cookie is httpOnly');

@@ -12,12 +12,14 @@ interface TileProps {
   status: number;
   showName: boolean;
   showSuffix: boolean;
+  /** true until the collection is loaded: editing before that would overwrite saved data */
+  disabled: boolean;
   onChange: (pid: string, status: number) => void;
   t: TFunc;
 }
 
 /** One shiny. Click / Enter / Space cycles 0→1→2→3→0; digit keys 0–3 set a status directly. */
-export const Tile = memo(function Tile({ item, status, showName, showSuffix, onChange, t }: TileProps) {
+export const Tile = memo(function Tile({ item, status, showName, showSuffix, disabled, onChange, t }: TileProps) {
   const [broken, setBroken] = useState(false);
   const name = displayName(item);
   const suffix = item.suffix?.replace(/\n/g, ' ');
@@ -36,6 +38,7 @@ export const Tile = memo(function Tile({ item, status, showName, showSuffix, onC
       type="button"
       className={`tile status-${status}`}
       data-pid={item.pid}
+      disabled={disabled}
       aria-label={label}
       title={`#${item.dex} ${name}${suffix ? ` · ${suffix}` : ''}${item.debut ? `\n@${item.debut}` : ''}`}
       onClick={() => onChange(item.pid, (status + 1) % 4)}
