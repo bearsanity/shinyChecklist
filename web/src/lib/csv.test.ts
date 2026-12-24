@@ -17,7 +17,7 @@ const item: ShinyItem = {
   type1: 'electric',
   type2: null,
   region: null,
-  flags: { legendary: false, mythical: false, ultrabeast: false, costume: true, mega: false, primal: false, shadow: false, dynamax: false, gigantamax: false, alternate: false, gender: false, baby: false },
+  flags: { legendary: false, mythical: false, ultrabeast: false, costume: true, mega: false, shadow: false, dynamax: false, gigantamax: false, alternate: false, gender: false, baby: false },
   names: { en: 'Pikachu', ja: 'ピカチュウ' },
 };
 
@@ -33,6 +33,6 @@ describe('csv export', () => {
     const csv = toCsv([item], { 'pm25.cHOLIDAY_2016': 2 });
     const [header, row] = csv.trim().split('\r\n');
     expect(header.startsWith('pid,dex,name,suffix,debut')).toBe(true);
-    expect(row).toBe('pm25.cHOLIDAY_2016,25,Pikachu,Holiday Hat,2016-12-12,1,electric,,,0,0,0,1,0,0,0,0,0,0,0,0,2,own');
+    expect(row).toBe('pm25.cHOLIDAY_2016,25,Pikachu,Holiday Hat,2016-12-12,1,electric,,,0,0,0,1,0,0,0,0,0,0,0,2,own');
   });
 });

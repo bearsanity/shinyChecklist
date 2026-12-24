@@ -2,7 +2,7 @@ import { STATUS_KEYS, type ShinyItem } from '@shiny/shared';
 
 const FLAG_COLUMNS = [
   'legendary', 'mythical', 'ultrabeast',
-  'costume', 'mega', 'primal', 'shadow', 'dynamax', 'gigantamax', 'alternate', 'gender', 'baby',
+  'costume', 'mega', 'shadow', 'dynamax', 'gigantamax', 'alternate', 'gender', 'baby',
 ] as const;
 
 export function csvCell(v: unknown): string {

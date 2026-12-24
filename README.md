@@ -9,7 +9,7 @@ accounts with synced progress, and saved filter presets.
   Click (or Enter/Space) cycles a tile through none → met → own → extra; keys `0`–`3` set a status directly.
 - **Filters** (all combinable, stored in the URL): Show / Hide / Only for Legendary, Mythical and
   Ultra Beast species, costumes, Dynamax, Gigantamax,
-  alternate forms, Mega, Primal, Shadow, regional forms (all or per region), gender variants and babies;
+  alternate forms, Megas (including Primals), Shadow, regional forms (all or per region), gender variants and babies;
   generation and type multi-select; collection status (with *Missing only* / *Owned only*); search by name in
   any of 8 languages or `#dex`; debut date range; include unreleased; sort by family, dex or debut. Each option
   shows how many shinies it affects.
@@ -149,7 +149,7 @@ pids (`classify.test.ts`). Flags are real, indexed boolean columns.
 |---|---|---:|
 | any `.c…` segment; CSV tag `costume`; or a `.f` event token: contains a year (`FALL_2019`, `GOTOUR_2024_A`, `2021`), starts with `WCS_ DIWALI_ FASHION_ SUMMER_ WINTER_ SPRING_ FALL_ HALLOWEEN_ HOLIDAY_ GOFEST_ GOTOUR_ COSTUME_ FLYING_ TSHIRT_ ANNIVERSARY_`, or is one of `KARIYUSHI JEJU HORIZONS POP_STAR ROCK_STAR KURTA COIN_*` | `is_costume` | 288 |
 | `.fMEGA`, `.fMEGA_X`, `.fMEGA_Y` | `is_mega` | 52 |
-| `.fPRIMAL` | `is_primal` | 2 |
+| `.fPRIMAL` (the `mega` filter and flag cover both columns) | `is_primal` | 2 |
 | `.fSHADOW` or tag `shadow` | `is_shadow` | 0 |
 | `.fDYNAMAX` or tag `dynamax` | `is_dynamax` | 0 |
 | `.fGIGANTAMAX` | `is_gigantamax` | 14 |
@@ -193,7 +193,7 @@ All responses are JSON. Inputs are validated with zod (400 with `issues` on fail
 
 | param | values | default |
 |---|---|---|
-| `legendary mythical ultrabeast costume dynamax gigantamax alternate mega primal shadow regional alola galarian hisuian paldean gender baby` | `show` \| `hide` \| `only` | `show` |
+| `legendary mythical ultrabeast costume dynamax gigantamax alternate mega shadow regional alola galarian hisuian paldean gender baby` | `show` \| `hide` \| `only` | `show` |
 | `gen` | comma list of 1–9 | all |
 | `type` | comma list of the 18 types (matches type1 or type2) | all |
 | `status` | comma list of 0–3; applied only for signed-in users (the UI filters status client-side) | all |
@@ -202,15 +202,15 @@ All responses are JSON. Inputs are validated with zod (400 with `issues` on fail
 | `sort` | `family` \| `dex` \| `debut` | `family` |
 | `future` | `1` to include future debuts | `0` |
 
-Semantics: every `hide` excludes (AND). All `only` categories are combined with OR (`mega=only&primal=only`
-shows Megas and Primals), then ANDed with everything else. Response:
+Semantics: every `hide` excludes (AND). All `only` categories are combined with OR (`mega=only&baby=only`
+shows Megas and babies), then ANDed with everything else. Response:
 
 ```jsonc
 {
   "total": 1426,
   "groups": [{ "key": "1.Bulbasaur", "label": "Bulbasaur", "familyDex": 1, "items": [ /* ShinyItem */ ] }],
   "facets": {
-    "cat":  { "costume": 288, "mega": 52 },  // per category, with that category's own toggle ignored
+    "cat":  { "costume": 288, "mega": 54 },  // per category, with that category's own toggle ignored
     "gen":  { "1": 388, "2": 178 },          // per generation, gen filter ignored
     "type": { "fire": 101 }                  // per type, type filter ignored
   },

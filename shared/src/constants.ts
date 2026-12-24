@@ -33,7 +33,7 @@ export type NameLang = (typeof NAME_LANGS)[number];
  */
 export const CATEGORIES = [
   'legendary', 'mythical', 'ultrabeast',
-  'costume', 'dynamax', 'gigantamax', 'alternate', 'mega', 'primal', 'shadow',
+  'costume', 'dynamax', 'gigantamax', 'alternate', 'mega', 'shadow',
   'regional', 'alola', 'galarian', 'hisuian', 'paldean', 'gender', 'baby',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];

@@ -8,8 +8,8 @@ export interface ShinyFlags {
   mythical: boolean;
   ultrabeast: boolean;
   costume: boolean;
+  /** Mega Evolutions and Primal Reversions */
   mega: boolean;
-  primal: boolean;
   shadow: boolean;
   dynamax: boolean;
   gigantamax: boolean;

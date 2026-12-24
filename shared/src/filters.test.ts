@@ -40,6 +40,15 @@ describe('filters', () => {
     expect(f.from).toBeNull();
   });
 
+  it.each([['strict', parseFiltersStrict], ['lenient', parseFiltersLenient]] as const)(
+    '%s parse reads an old primal value as mega, unless mega is set',
+    (_name, parse) => {
+      expect(parse({ primal: 'only' }).cat).toEqual({ mega: 'only' });
+      expect(parse({ primal: 'only', mega: 'hide' }).cat).toEqual({ mega: 'hide' });
+      expect(parse({ primal: 'junk' }).cat).toEqual({});
+    },
+  );
+
   it('counts active filters and toggles categories', () => {
     let f = withCategory(DEFAULT_FILTERS, 'costume', 'hide');
     f = { ...f, gen: [1], q: ' x ', from: '2020-01-01', to: '2021-01-01', sort: 'debut' };

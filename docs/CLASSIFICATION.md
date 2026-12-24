@@ -14,7 +14,7 @@ Generated from `data/pm.csv` by `npm run classify:report`.
 |---|---:|
 | is_costume | 288 |
 | is_mega | 52 |
-| is_primal | 2 |
+| is_primal (part of the Mega filter) | 2 |
 | is_shadow | 0 |
 | is_dynamax | 0 |
 | is_gigantamax | 14 |

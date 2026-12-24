@@ -25,7 +25,7 @@ out.push('## Rows per flag', '', '| flag | rows |', '|---|---:|');
 const flags: Array<[string, (s: (typeof shinies)[number]) => boolean]> = [
   ['is_costume', (s) => s.c.isCostume],
   ['is_mega', (s) => s.c.isMega],
-  ['is_primal', (s) => s.c.isPrimal],
+  ['is_primal (part of the Mega filter)', (s) => s.c.isPrimal],
   ['is_shadow', (s) => s.c.isShadow],
   ['is_dynamax', (s) => s.c.isDynamax],
   ['is_gigantamax', (s) => s.c.isGigantamax],

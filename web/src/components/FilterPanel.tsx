@@ -17,7 +17,7 @@ import { useT } from '../i18n';
 
 const MAIN_CATEGORIES: Category[] = [
   'legendary', 'mythical', 'ultrabeast',
-  'costume', 'alternate', 'mega', 'primal', 'shadow', 'dynamax', 'gigantamax', 'gender', 'baby',
+  'costume', 'alternate', 'mega', 'shadow', 'dynamax', 'gigantamax', 'gender', 'baby',
 ];
 const REGION_CATEGORIES: Category[] = ['regional', 'alola', 'galarian', 'hisuian', 'paldean'];
 

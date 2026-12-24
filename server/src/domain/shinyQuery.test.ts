@@ -17,9 +17,9 @@ describe('shiny query builder', () => {
 
   it('hides with AND and ORs only-categories', () => {
     const p = new Params();
-    const w = buildWhere(f({ cat: { costume: 'hide', mega: 'only', primal: 'only' } }), p, ctx);
+    const w = buildWhere(f({ cat: { costume: 'hide', mega: 'only', baby: 'only' } }), p, ctx);
     expect(w).toContain('NOT (s.is_costume)');
-    expect(w).toContain('(s.is_mega OR s.is_primal)');
+    expect(w).toContain('((s.is_mega OR s.is_primal) OR s.is_baby)');
   });
 
   it('omits a facet’s own filter when counting it', () => {

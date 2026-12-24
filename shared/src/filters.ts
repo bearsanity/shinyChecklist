@@ -63,6 +63,16 @@ export const filterQuerySchema = z
 
 type RawQuery = Record<string, unknown>;
 
+/**
+ * Links and presets saved by older versions may use parameters that no longer exist. Primal is part of
+ * mega now, so it carries over unless mega is set.
+ */
+function upgradeLegacyQuery(query: RawQuery): RawQuery {
+  const { primal, ...rest } = query;
+  if (rest.mega === undefined && triState.safeParse(primal).success) rest.mega = primal;
+  return rest;
+}
+
 function fromParsed(p: z.infer<typeof filterQuerySchema>): Filters {
   const cat: Filters['cat'] = {};
   for (const c of CATEGORIES) {
@@ -84,7 +94,7 @@ function fromParsed(p: z.infer<typeof filterQuerySchema>): Filters {
 
 /** Strict parse: throws a ZodError on any invalid or unknown parameter. */
 export function parseFiltersStrict(query: RawQuery): Filters {
-  return fromParsed(filterQuerySchema.parse(query));
+  return fromParsed(filterQuerySchema.parse(upgradeLegacyQuery(query)));
 }
 
 /** Lenient parse for URLs typed or shared by humans: invalid parameters are dropped. */
@@ -102,7 +112,7 @@ export function parseFiltersLenient(input: URLSearchParams | string | RawQuery):
   }
   const shape = filterQuerySchema.shape as Record<string, z.ZodTypeAny>;
   const clean: RawQuery = {};
-  for (const [key, value] of Object.entries(raw)) {
+  for (const [key, value] of Object.entries(upgradeLegacyQuery(raw))) {
     const field = shape[key];
     if (!field) continue;
     if (key === 'gen' || key === 'type' || key === 'status') {

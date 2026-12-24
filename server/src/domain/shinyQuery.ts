@@ -22,8 +22,8 @@ export const CATEGORY_SQL: Record<Category, string> = {
   dynamax: 's.is_dynamax',
   gigantamax: 's.is_gigantamax',
   alternate: 's.is_alternate_form',
-  mega: 's.is_mega',
-  primal: 's.is_primal',
+  // Primal Reversions count as Megas
+  mega: '(s.is_mega OR s.is_primal)',
   shadow: 's.is_shadow',
   regional: "s.region <> 'none'",
   alola: "s.region = 'alola'",
@@ -56,7 +56,7 @@ function escapeLike(s: string): string {
  * WHERE clause for `filters`, optionally ignoring one facet (used to count what each option would do).
  *
  * Category semantics: every "hide" excludes rows with that flag (AND). The "only" categories are combined
- * with OR (show only megas *or* primals), then ANDed with everything else.
+ * with OR (show only megas *or* costumes), then ANDed with everything else.
  */
 export function buildWhere(filters: Filters, p: Params, ctx: WhereContext, omit?: FacetKey): string {
   const where: string[] = ['NOT s.is_tombstone'];

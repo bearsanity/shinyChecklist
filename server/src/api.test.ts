@@ -69,24 +69,34 @@ d('API (integration)', () => {
   it('reports facet counts', async () => {
     const r = await get();
     expect(r.facets.cat.costume).toBe(288);
-    expect(r.facets.cat.mega).toBe(52);
+    expect(r.facets.cat.mega).toBe(54); // 52 Megas + 2 Primals
     expect(r.facets.cat.regional).toBe(52);
     expect(Object.values(r.facets.gen).reduce((a, b) => a + b, 0)).toBe(1426);
   });
 
   it('hides categories', async () => {
     const r = await get('?costume=hide&mega=hide');
-    expect(r.total).toBe(1426 - 288 - 52);
+    expect(r.total).toBe(1426 - 288 - 54);
     expect(pids(r)).not.toContain('pm3.fMEGA');
+    expect(pids(r)).not.toContain('pm382.fPRIMAL');
     // facet for a hidden category still says how many it hides
     expect(r.facets.cat.costume).toBe(288);
-    expect(r.facets.cat.mega).toBe(52);
+    expect(r.facets.cat.mega).toBe(54);
   });
 
   it('only-mode ORs categories together', async () => {
-    const r = await get('?mega=only&primal=only');
+    const r = await get('?mega=only&baby=only');
+    expect(r.total).toBe(54 + 32);
+    expect(r.groups.flatMap((g) => g.items).every((i) => i.flags.mega || i.flags.baby)).toBe(true);
+  });
+
+  it('counts Primals as Megas', async () => {
+    const r = await get('?mega=only');
     expect(r.total).toBe(54);
-    expect(r.groups.flatMap((g) => g.items).every((i) => i.flags.mega || i.flags.primal)).toBe(true);
+    expect(pids(r)).toEqual(expect.arrayContaining(['pm382.fPRIMAL', 'pm383.fPRIMAL']));
+    const items = r.groups.flatMap((g) => g.items);
+    expect(items.every((i) => i.flags.mega)).toBe(true);
+    expect(items[0].flags).not.toHaveProperty('primal');
   });
 
   it('filters legendary, mythical and Ultra Beast species, in every form', async () => {
