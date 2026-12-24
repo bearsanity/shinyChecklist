@@ -2,6 +2,7 @@
 # built React app (same origin, so the httpOnly session cookie needs no CORS).
 databases:
   - name: shiny-db
+    # free databases expire after 30 days; use a paid plan to keep accounts and progress
     plan: free
     databaseName: shiny
     user: shiny
@@ -29,4 +30,4 @@ services:
       - key: SESSION_SECRET
         generateValue: true
     # PORT is provided by Render; the server reads process.env.PORT.
-    # Seeding is a one-off: run `npm run seed` from the service's Shell (or a Render Job) after the first deploy.
+    # Seeding is a one-off from your computer after the first deploy: see README, Deployment.

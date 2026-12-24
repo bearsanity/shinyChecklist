@@ -244,11 +244,24 @@ cookie (`Secure` in production); only its SHA-256 is stored in `sessions`. Auth 
 - **Env vars:** `DATABASE_URL` (from the database), `SESSION_SECRET` (generated), `NODE_ENV=production`,
   `PORT` (set by Render). In production the pg connection uses TLS (`ssl: { rejectUnauthorized: false }`),
   `trust proxy` is `1`, and cookies are `secure`.
-- **Seed once**, after the first deploy, from the service's *Shell* tab (or a one-off Job): `npm run seed`.
-  Re-run it whenever `data/` changes; it is idempotent.
+- **Seed once**, after the first deploy (steps below). It is idempotent: re-run it whenever `data/` changes.
 
-Steps: push the repo, then in Render choose *New → Blueprint* and pick the repo. When it is live, run
-`npm run seed` from the Shell.
+Steps:
+
+1. In Render choose *New → Blueprint* and pick the repo. Wait for the deploy to go live; it creates the tables.
+2. Copy the database's **External Database URL** from its page in the Render dashboard.
+3. From your computer (macOS, Linux, Git Bash or WSL), in the repo after `npm install`:
+
+```bash
+NODE_ENV=production DATABASE_URL='<external database url>' npm run seed:dev
+```
+
+`NODE_ENV=production` turns on TLS, which external connections need. On a paid web service you can instead run
+`npm run seed` from the service's *Shell* tab.
+
+Free plan limits: the web service sleeps after 15 idle minutes and takes about a minute to wake. **The free
+database expires 30 days after creation** and is deleted after a 14-day grace period, along with accounts and
+saved progress, so use a paid database plan for anything you want to keep.
 
 ## Differences from the original
 
