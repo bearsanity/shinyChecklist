@@ -6,11 +6,12 @@ It reuses the original data (`pm.csv`, `name.csv`) and adds a much richer, serve
 accounts with synced progress, and saved filter presets.
 
 - **Grid** like the original: PokeMiners shiny icons grouped by family, English names, suffix and `#dex`.
-  Click (or Enter/Space) cycles a tile through none → met → own → extra; keys `0`–`3` set a status directly.
+  Click (or Enter/Space) cycles a tile through none → caught → lucky; keys `0`, `1`, `2` set
+  none, caught or lucky directly. The header counts lucky Pokémon as caught too.
 - **Filters** (all combinable, stored in the URL): Show / Hide / Only for Legendary, Mythical and
   Ultra Beast species, costumes, Dynamax, Gigantamax,
   alternate forms, Megas (including Primals), Shadow, regional forms (all or per region), gender variants and babies;
-  generation and type multi-select; collection status (with *Missing only* / *Owned only*); search by name in
+  generation and type multi-select; collection status (with *Missing only* / *Caught only*); search by name in
   any of 8 languages or `#dex`; debut date range; include unreleased; sort by family, dex or debut. Each option
   shows how many shinies it affects.
 - **Tracking** works anonymously (localStorage). Creating an account imports that progress; signed-in clicks
@@ -196,7 +197,7 @@ All responses are JSON. Inputs are validated with zod (400 with `issues` on fail
 | `legendary mythical ultrabeast costume dynamax gigantamax alternate mega shadow regional alola galarian hisuian paldean gender baby` | `show` \| `hide` \| `only` | `show` |
 | `gen` | comma list of 1–9 | all |
 | `type` | comma list of the 18 types (matches type1 or type2) | all |
-| `status` | comma list of 0–3; applied only for signed-in users (the UI filters status client-side) | all |
+| `status` | comma list of `0` none, `2` caught, `3` lucky; applied only for signed-in users (the UI filters status client-side) | all |
 | `q` | text, matched against names in all 8 languages, pid, suffix, group; `#25` / `25` matches dex | — |
 | `from`, `to` | `YYYY-MM-DD` debut range | — |
 | `sort` | `family` \| `dex` \| `debut` | `family` |
@@ -225,7 +226,7 @@ debut year with `sort=debut`. Facet counts come from one query of `count(*) FILT
 
 | route | body | notes |
 |---|---|---|
-| `POST /api/auth/register` | `{ email, password, statuses? }` | argon2id; `statuses` (`{pid: 0-3}`) imports a local collection (never downgrades) |
+| `POST /api/auth/register` | `{ email, password, statuses? }` | argon2id; `statuses` (`{pid: 0, 2 or 3}`) imports a local collection (never downgrades) |
 | `POST /api/auth/login` | `{ email, password }` | constant-time-ish for unknown emails |
 | `POST /api/auth/logout` | `{}` | |
 | `GET /api/auth/me` | | `{ user }` or `{ user: null }` |
@@ -234,6 +235,9 @@ debut year with `sort=debut`. Facet counts come from one query of `count(*) FILT
 | `GET /api/me/filters` | | `{ presets: [{ name, query }] }` |
 | `PUT /api/me/filters` | `{ presets: [{ name, query }] }` | replaces the list; each query is validated and canonicalized |
 | `GET /healthz` | | checks the database |
+
+Stored statuses are `0` none, `2` caught and `3` lucky. `1` ("met") was retired; saving or importing it is
+rejected with 400.
 
 Sessions: a random 256-bit token is stored in an `httpOnly`, signed (`SESSION_SECRET`), `SameSite=Lax`
 cookie (`Secure` in production); only its SHA-256 is stored in `sessions`. Auth routes are rate limited

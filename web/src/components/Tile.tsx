@@ -1,5 +1,5 @@
 import { memo, useState, type KeyboardEvent } from 'react';
-import { shinyImageUrl, type ShinyItem } from '@shiny/shared';
+import { STATUS_SYMBOLS, nextStatus, shinyImageUrl, statusForKey, type ShinyItem, type Status } from '@shiny/shared';
 import type { TFunc } from '../i18n';
 import { parseTileStyle } from '../lib/tileStyle';
 
@@ -9,7 +9,7 @@ export function displayName(item: ShinyItem): string {
 
 interface TileProps {
   item: ShinyItem;
-  status: number;
+  status: Status;
   showName: boolean;
   showSuffix: boolean;
   /** true until the collection is loaded: editing before that would overwrite saved data */
@@ -18,18 +18,19 @@ interface TileProps {
   t: TFunc;
 }
 
-/** One shiny. Click / Enter / Space cycles 0→1→2→3→0; digit keys 0–3 set a status directly. */
+/** One shiny. Click / Enter / Space cycles none → caught → lucky; keys 0–2 set one directly. */
 export const Tile = memo(function Tile({ item, status, showName, showSuffix, disabled, onChange, t }: TileProps) {
   const [broken, setBroken] = useState(false);
   const name = displayName(item);
   const suffix = item.suffix?.replace(/\n/g, ' ');
-  const statusLabel = t(`status.${status}` as 'status.0');
+  const statusLabel = t(`status.${status}`);
   const label = t('tile.label', { name, dex: item.dex, suffix: suffix ? ` (${suffix})` : '', status: statusLabel });
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (/^[0-3]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const picked = statusForKey(e.key);
+    if (picked !== null && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
-      onChange(item.pid, Number(e.key));
+      onChange(item.pid, picked);
     }
   };
 
@@ -41,7 +42,7 @@ export const Tile = memo(function Tile({ item, status, showName, showSuffix, dis
       disabled={disabled}
       aria-label={label}
       title={`#${item.dex} ${name}${suffix ? ` · ${suffix}` : ''}${item.debut ? `\n@${item.debut}` : ''}`}
-      onClick={() => onChange(item.pid, (status + 1) % 4)}
+      onClick={() => onChange(item.pid, nextStatus(status))}
       onKeyDown={onKeyDown}
     >
       <span className="tile-img" style={parseTileStyle(item.style)} aria-hidden="true">
@@ -68,7 +69,7 @@ export const Tile = memo(function Tile({ item, status, showName, showSuffix, dis
       </span>
       {status > 0 && (
         <span className="tile-badge" aria-hidden="true">
-          {['', '◐', '●', '✚'][status]}
+          {STATUS_SYMBOLS[status]}
         </span>
       )}
     </button>

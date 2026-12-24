@@ -11,22 +11,22 @@ import { genOfDex, shinyImageUrl } from './constants';
 
 describe('filters', () => {
   it('round-trips through the query string', () => {
-    const qs = 'costume=hide&mega=only&gen=3,1&type=Fire,water&status=0,1&q=pika&from=2020-01-01&sort=dex&future=1';
+    const qs = 'costume=hide&mega=only&gen=3,1&type=Fire,water&status=0,2&q=pika&from=2020-01-01&sort=dex&future=1';
     const f = parseFiltersStrict(Object.fromEntries(new URLSearchParams(qs)));
     expect(f.cat).toEqual({ costume: 'hide', mega: 'only' });
     expect(f.gen).toEqual([1, 3]);
     expect(f.type).toEqual(['fire', 'water']);
-    expect(f.status).toEqual([0, 1]);
+    expect(f.status).toEqual([0, 2]);
     const again = parseFiltersLenient(serializeFilters(f));
     expect(again).toEqual(f);
     expect(serializeFilters(f).toString()).toBe(
-      'costume=hide&mega=only&gen=1%2C3&type=fire%2Cwater&status=0%2C1&q=pika&from=2020-01-01&sort=dex&future=1',
+      'costume=hide&mega=only&gen=1%2C3&type=fire%2Cwater&status=0%2C2&q=pika&from=2020-01-01&sort=dex&future=1',
     );
   });
 
   it('omits defaults', () => {
     expect(serializeFilters(DEFAULT_FILTERS).toString()).toBe('');
-    expect(serializeFilters({ ...DEFAULT_FILTERS, status: [0, 1, 2, 3] }).toString()).toBe('');
+    expect(serializeFilters({ ...DEFAULT_FILTERS, status: [0, 2, 3] }).toString()).toBe('');
   });
 
   it('strict parse rejects bad input; lenient parse drops it', () => {
@@ -46,6 +46,15 @@ describe('filters', () => {
       expect(parse({ primal: 'only' }).cat).toEqual({ mega: 'only' });
       expect(parse({ primal: 'only', mega: 'hide' }).cat).toEqual({ mega: 'hide' });
       expect(parse({ primal: 'junk' }).cat).toEqual({});
+    },
+  );
+
+  it.each([['strict', parseFiltersStrict], ['lenient', parseFiltersLenient]] as const)(
+    '%s parse ignores the retired status 1',
+    (_name, parse) => {
+      expect(parse({ status: '0,1' }).status).toEqual([0]);
+      expect(parse({ status: '1,2,3' }).status).toEqual([2, 3]);
+      expect(parse({ status: '1' }).status).toEqual([]);
     },
   );
 

@@ -1,6 +1,6 @@
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ShinyGroup, Sort } from '@shiny/shared';
+import { toStatus, type ShinyGroup, type Sort } from '@shiny/shared';
 import { useT } from '../i18n';
 import { packRows } from '../lib/layout';
 import { useSettings } from '../state/settings';
@@ -103,7 +103,7 @@ export function Grid({ groups, sort, statuses, disabled, onChange }: GridProps) 
                       <Tile
                         key={item.pid}
                         item={item}
-                        status={statuses[item.pid] ?? 0}
+                        status={toStatus(statuses[item.pid])}
                         showName={showName}
                         showSuffix={showSuffix}
                         disabled={disabled}

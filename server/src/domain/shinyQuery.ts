@@ -1,4 +1,4 @@
-import { CATEGORIES, GENS, TYPES, type Category, type Filters } from '@shiny/shared';
+import { CATEGORIES, GENS, STATUSES, TYPES, type Category, type Filters } from '@shiny/shared';
 
 /**
  * Builds parametrized SQL for the shiny list and its facet counts.
@@ -89,7 +89,7 @@ export function buildWhere(filters: Filters, p: Params, ctx: WhereContext, omit?
     where.push(`(${ors.join(' OR ')})`);
   }
 
-  if (filters.status.length && filters.status.length < 4 && ctx.userId) {
+  if (filters.status.length && filters.status.length < STATUSES.length && ctx.userId) {
     where.push(`COALESCE(us.status, 0) = ANY(${p.add(filters.status)}::smallint[])`);
   }
   return where.join('\n  AND ');

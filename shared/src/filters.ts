@@ -35,12 +35,16 @@ const isoDate = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'expected YYYY-MM-DD')
   .refine((s) => !Number.isNaN(Date.parse(s)), 'invalid date');
 
+function listItems(v: unknown): string[] {
+  const arr = Array.isArray(v) ? v : [v];
+  return arr.flatMap((x) => String(x).split(',')).map((s) => s.trim()).filter(Boolean);
+}
+
 /** Accepts "1,2,3", ["1","2"], or repeated params; returns a deduped sorted list. */
 function csvList<T extends z.ZodTypeAny>(item: T) {
   return z.preprocess((v) => {
     if (v === undefined || v === null || v === '') return [];
-    const arr = Array.isArray(v) ? v : [v];
-    return arr.flatMap((x) => String(x).split(',')).map((s) => s.trim()).filter(Boolean);
+    return listItems(v);
   }, z.array(item).max(50));
 }
 
@@ -65,11 +69,12 @@ type RawQuery = Record<string, unknown>;
 
 /**
  * Links and presets saved by older versions may use parameters that no longer exist. Primal is part of
- * mega now, so it carries over unless mega is set.
+ * mega now, so it carries over unless mega is set. Status 1 ("met") is dropped: 0,1 becomes 0.
  */
 function upgradeLegacyQuery(query: RawQuery): RawQuery {
   const { primal, ...rest } = query;
   if (rest.mega === undefined && triState.safeParse(primal).success) rest.mega = primal;
+  if (rest.status !== undefined) rest.status = listItems(rest.status).filter((s) => s !== '1');
   return rest;
 }
 
@@ -117,8 +122,7 @@ export function parseFiltersLenient(input: URLSearchParams | string | RawQuery):
     if (!field) continue;
     if (key === 'gen' || key === 'type' || key === 'status') {
       // keep valid list members, drop the rest
-      const items = (Array.isArray(value) ? value : [value]).flatMap((x) => String(x).split(','));
-      const ok = items.filter((it) => field.safeParse(it).success);
+      const ok = listItems(value).filter((it) => field.safeParse(it).success);
       clean[key] = ok;
     } else if (field.safeParse(value).success) {
       clean[key] = value;
@@ -137,7 +141,7 @@ export function serializeFilters(f: Filters, opts: { includeStatus?: boolean } =
   }
   if (f.gen.length) p.set('gen', [...f.gen].sort((a, b) => a - b).join(','));
   if (f.type.length) p.set('type', [...f.type].sort().join(','));
-  if (includeStatus && f.status.length && f.status.length < 4) p.set('status', [...f.status].sort().join(','));
+  if (includeStatus && f.status.length && f.status.length < STATUSES.length) p.set('status', [...f.status].sort().join(','));
   if (f.q.trim()) p.set('q', f.q.trim());
   if (f.from) p.set('from', f.from);
   if (f.to) p.set('to', f.to);
@@ -151,7 +155,7 @@ export function countActiveFilters(f: Filters): number {
   let n = Object.keys(f.cat).length;
   if (f.gen.length) n++;
   if (f.type.length) n++;
-  if (f.status.length && f.status.length < 4) n++;
+  if (f.status.length && f.status.length < STATUSES.length) n++;
   if (f.q.trim()) n++;
   if (f.from || f.to) n++;
   if (f.future) n++;
@@ -171,6 +175,6 @@ export function withCategory(f: Filters, c: Category, v: TriState): Filters {
 
 /** Quick presets for the status checkboxes. */
 export const STATUS_PRESETS = {
-  missing: [0, 1],
-  owned: [2, 3],
+  missing: [0],
+  caught: [2, 3],
 } as const;

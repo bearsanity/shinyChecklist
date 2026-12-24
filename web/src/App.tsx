@@ -46,7 +46,7 @@ export function App() {
   const visibleItems = useMemo(() => visibleGroups.flatMap((g) => g.items), [visibleGroups]);
 
   useEffect(() => {
-    document.title = stats ? `${t('app.title')} · ${stats.captured}/${stats.total}` : t('app.title');
+    document.title = stats ? `${t('app.title')} · ${stats.caught}/${stats.total}` : t('app.title');
   }, [stats, t]);
 
   return (
@@ -88,7 +88,7 @@ export function App() {
             filters={filters}
             setFilters={setFilters}
             facets={shinies.data?.facets}
-            statusCounts={stats?.byStatus ?? [0, 0, 0, 0]}
+            statusCounts={stats?.byStatus ?? { 0: 0, 2: 0, 3: 0 }}
             presets={<Presets filters={filters} onApply={(f) => setFilters(f, 'push')} />}
           />
         )}

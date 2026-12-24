@@ -66,6 +66,21 @@ d('API (integration)', () => {
     ]);
   });
 
+  it('migration turns "met" into none and keeps caught and lucky', async () => {
+    const saved = async () =>
+      (await pool.query('SELECT status FROM user_shiny_status ORDER BY status')).rows.map((x) => x.status);
+    await migrate('down', url); // undoes only the latest migration, retire_met_status
+    await pool.query(`WITH u AS (INSERT INTO users (email, password_hash) VALUES ('m@example.com', 'x') RETURNING id)
+      INSERT INTO user_shiny_status (user_id, shiny_id, status)
+      SELECT u.id, s.id, v.status FROM u, (VALUES ('pm1', 1), ('pm4', 1), ('pm7', 2), ('pm25', 2), ('pm133', 3)) v(pid, status)
+      JOIN shinies s USING (pid)`);
+    expect(await saved()).toEqual([1, 1, 2, 2, 3]);
+    await migrate('up', url);
+    expect(await saved()).toEqual([2, 2, 3]);
+    await expect(pool.query('UPDATE user_shiny_status SET status = 1')).rejects.toThrow(/check constraint/);
+    await pool.query("DELETE FROM users WHERE email = 'm@example.com'");
+  });
+
   it('reports facet counts', async () => {
     const r = await get();
     expect(r.facets.cat.costume).toBe(288);
@@ -188,7 +203,7 @@ d('API (integration)', () => {
       const a = agent();
       const reg = await a
         .post('/api/auth/register')
-        .send({ email: 'Ash@Example.com', password: 'pikachu123', statuses: { pm25: 2, pm1: 1, pm99999: 3 } })
+        .send({ email: 'Ash@Example.com', password: 'pikachu123', statuses: { pm25: 2, pm1: 3, pm99999: 3 } })
         .expect(201);
       expect(reg.body.user.email).toBe('ash@example.com');
       expect(reg.body.imported).toBe(2);
@@ -196,25 +211,43 @@ d('API (integration)', () => {
       expect(cookie).toMatch(/HttpOnly/i);
       expect(cookie).toMatch(/SameSite=Lax/i);
 
-      expect((await a.get('/api/me/status').expect(200)).body.statuses).toEqual({ pm1: 1, pm25: 2 });
+      expect((await a.get('/api/me/status').expect(200)).body.statuses).toEqual({ pm1: 3, pm25: 2 });
 
       await a.put('/api/me/status').send({ pid: 'pm25', status: 3 }).expect(200);
       const bulk = await a
         .put('/api/me/status')
-        .send({ items: [{ pid: 'pm1', status: 0 }, { pid: 'pm4', status: 2 }, { pid: 'pm0', status: 1 }] })
+        .send({ items: [{ pid: 'pm1', status: 0 }, { pid: 'pm4', status: 2 }, { pid: 'pm0', status: 2 }] })
         .expect(200);
       expect(bulk.body.unknown).toEqual(['pm0']);
       expect((await a.get('/api/me/status')).body.statuses).toEqual({ pm4: 2, pm25: 3 });
 
       // merge=max never downgrades
-      await a.put('/api/me/status').send({ items: [{ pid: 'pm25', status: 1 }], merge: 'max' }).expect(200);
+      await a.put('/api/me/status').send({ items: [{ pid: 'pm25', status: 2 }], merge: 'max' }).expect(200);
       expect((await a.get('/api/me/status')).body.statuses.pm25).toBe(3);
 
       // listing includes status, and status filter works server-side when signed in
-      const owned = (await a.get('/api/shinies?status=2,3').expect(200)).body as ShiniesResponse;
-      expect(pids(owned).sort()).toEqual(['pm25', 'pm4']);
+      const caught = (await a.get('/api/shinies?status=2,3').expect(200)).body as ShiniesResponse;
+      expect(pids(caught).sort()).toEqual(['pm25', 'pm4']);
 
       await a.put('/api/me/status').send({ pid: 'pm25', status: 7 }).expect(400);
+      // 1 is retired
+      await a.put('/api/me/status').send({ pid: 'pm25', status: 1 }).expect(400);
+      await a.put('/api/me/status').send({ items: [{ pid: 'pm25', status: 1 }], merge: 'max' }).expect(400);
+      expect((await a.get('/api/me/status')).body.statuses).toEqual({ pm4: 2, pm25: 3 });
+      await agent()
+        .post('/api/auth/register')
+        .send({ email: 'met@example.com', password: 'pikachu123', statuses: { pm25: 1 } })
+        .expect(400);
+    });
+
+    it('accepts presets saved by older versions', async () => {
+      const a = agent();
+      await a.post('/api/auth/register').send({ email: 'old@example.com', password: 'pikachu123' }).expect(201);
+      const r = await a
+        .put('/api/me/filters')
+        .send({ presets: [{ name: 'old', query: 'primal=only&status=0,1' }] })
+        .expect(200);
+      expect(r.body.presets).toEqual([{ name: 'old', query: 'mega=only&status=0' }]);
     });
 
     it('leaves no user behind when sign-up fails', async () => {

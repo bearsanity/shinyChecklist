@@ -8,7 +8,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { z, ZodError } from 'zod';
-import { parseFiltersLenient, parseFiltersStrict, serializeFilters } from '@shiny/shared';
+import { STATUSES, parseFiltersLenient, parseFiltersStrict, serializeFilters } from '@shiny/shared';
 import { createSession, destroySession, loadUser, requireUser, setSessionCookie } from './auth/session';
 import { config } from './config';
 import { withTransaction } from './db';
@@ -31,7 +31,7 @@ const credentials = z.object({
 
 const registerBody = credentials.extend({
   /** optional import of an anonymous (localStorage) collection: { pid: status } */
-  statuses: z.record(z.string().max(80), z.number().int().min(0).max(3)).optional(),
+  statuses: z.record(z.string().max(80), z.literal(STATUSES)).optional(),
 });
 
 const statusPutBody = z.union([

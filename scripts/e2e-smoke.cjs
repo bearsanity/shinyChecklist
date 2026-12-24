@@ -15,16 +15,27 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await page.goto(base + '/');
   await page.waitForSelector('.tile');
   const t1 = page.locator('.tile[data-pid="pm1"]');
-  await t1.click(); await t1.click();               // -> 2 (own)
-  assert((await t1.getAttribute('class')).includes('status-2'), 'click cycles to own');
+  await t1.click();                                  // none -> caught (2)
+  assert((await t1.getAttribute('class')).includes('status-2'), 'click sets caught');
   await page.locator('.tile[data-pid="pm4"]').focus();
-  await page.keyboard.press('Enter');                // -> 1
-  await page.keyboard.press('3');                    // -> 3
+  await page.keyboard.press('Enter');                // -> caught
+  await page.keyboard.press('2');                    // -> lucky (3)
   assert((await page.locator('.tile[data-pid="pm4"]').getAttribute('class')).includes('status-3'), 'keyboard Enter + digit');
-  assert((await page.locator('.tile[data-pid="pm4"]').getAttribute('aria-label')).includes('extra'), 'aria label has status');
+  assert((await page.locator('.tile[data-pid="pm4"]').getAttribute('aria-label')).includes('lucky'), 'aria label has status');
+  const pm4 = page.locator('.tile[data-pid="pm4"]');
+  const cls = async () => /status-(\d)/.exec(await pm4.getAttribute('class'))[1];
+  const seen = [];
+  await page.keyboard.press('3'); seen.push(await cls());   // not a shortcut any more
+  await page.keyboard.press('0'); seen.push(await cls());
+  for (let i = 0; i < 3; i++) { await pm4.click(); seen.push(await cls()); }
+  await page.keyboard.press('1'); seen.push(await cls());
+  await page.keyboard.press('2'); seen.push(await cls());
+  assert(seen.join() === '3,0,2,3,0,2,3', 'click cycle and keys 0-2: ' + seen);
   const ls = await page.evaluate(() => JSON.parse(localStorage.getItem('shiny.status')).state.statuses);
   assert(ls.pm1 === 2 && ls.pm4 === 3, 'anonymous statuses in localStorage');
-  assert((await page.locator('.stats').innerText()).includes('2/1426'), 'header counts update');
+  const stats = (await page.locator('.stats').innerText()).replace(/\s+/g, ' ');
+  assert(/Caught 2\/1426 0\.1%/.test(stats) && /Lucky 1\/1426 0\.1%/.test(stats), 'header counts lucky as caught too');
+  assert((await page.title()).endsWith('2/1426'), 'title shows the caught count');
 
   // filter via panel: hide costumes
   await page.getByRole('radiogroup', { name: /^Costumes/ }).getByRole('radio', { name: 'Hide' }).check();
@@ -34,7 +45,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   // missing only
   await page.getByRole('button', { name: 'Missing only' }).click();
   await page.waitForFunction(() => !document.querySelector('.tile[data-pid="pm1"]'));
-  assert((await page.evaluate(() => location.search)).includes('status=0%2C1'), 'missing only hides owned');
+  assert((await page.evaluate(() => location.search)).endsWith('status=0'), 'missing only hides caught');
   await page.getByRole('button', { name: 'All', exact: true }).click();
 
   // register with import
@@ -52,11 +63,11 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   // signed-in click is optimistic and synced
   const t7 = page.locator('.tile[data-pid="pm7"]');
   await t7.click();
-  await page.waitForSelector('.tile[data-pid="pm7"].status-1', { timeout: 250 });
+  await page.waitForSelector('.tile[data-pid="pm7"].status-2', { timeout: 250 });
   assert(true, 'optimistic update (<250ms, before the batched PUT)');
   await page.waitForTimeout(800);
   const server2 = await page.evaluate(() => fetch('/api/me/status').then(r => r.json()));
-  assert(server2.statuses.pm7 === 1, 'batched PUT synced');
+  assert(server2.statuses.pm7 === 2, 'batched PUT synced');
 
   // a click just before leaving the page is still saved
   await t7.click();
@@ -65,7 +76,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await page.goto(base + '/');
   await page.waitForSelector('.tile:not(:disabled)');
   const afterLeave = (await page.evaluate(() => fetch('/api/me/status').then(r => r.json()))).statuses.pm7;
-  assert(afterLeave === 2, 'click right before leaving is saved');
+  assert(afterLeave === 3, 'click right before leaving is saved');
 
   // tiles are locked while the account and its collection load
   let failStatus = true;
@@ -76,7 +87,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await page.goto(base + '/?costume=hide');
   await page.waitForSelector('.tile[data-pid="pm7"]:disabled');
   await t7.click({ force: true });
-  await t7.dispatchEvent('keydown', { key: '2' });
+  await t7.dispatchEvent('keydown', { key: '1' });
   const alert = page.getByRole('alert').filter({ hasText: 'Could not load your collection' });
   await alert.waitFor({ timeout: 20000 });
   assert(await t7.isDisabled(), 'tiles stay locked when the collection fails to load');
@@ -84,10 +95,10 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await alert.getByRole('button', { name: 'Retry' }).click();
   await page.waitForSelector('.tile[data-pid="pm7"]:disabled');
   await t7.click({ force: true });
-  await page.waitForSelector('.tile[data-pid="pm7"].status-2:not(:disabled)');
+  await page.waitForSelector('.tile[data-pid="pm7"].status-3:not(:disabled)');
   await page.waitForTimeout(600);
   const kept = await page.evaluate(() => fetch('/api/me/status').then(r => r.json()));
-  assert(kept.statuses.pm7 === 2 && kept.statuses.pm1 === 2, 'clicks while loading change nothing on the server');
+  assert(kept.statuses.pm7 === 3 && kept.statuses.pm1 === 2, 'clicks while loading change nothing on the server');
   assert(await page.evaluate(() => localStorage.getItem('shiny.status')) === before, 'clicks while loading do not reach localStorage');
   await page.unroute('**/api/auth/me'); await page.unroute('**/api/me/status');
 
@@ -103,7 +114,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   assert(true, 'preset applies');
 
   // reload keeps server state; cookie flags
-  await page.reload(); await page.waitForSelector('.tile[data-pid="pm7"].status-2');
+  await page.reload(); await page.waitForSelector('.tile[data-pid="pm7"].status-3');
   assert(true, 'status persists after reload');
   const cookies = await ctx.cookies();
   assert(cookies.find(c => c.name === 'sid')?.httpOnly, 'session cookie is httpOnly');

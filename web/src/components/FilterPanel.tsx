@@ -2,7 +2,9 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
   DEFAULT_FILTERS,
   GENS,
+  STATUSES,
   STATUS_PRESETS,
+  STATUS_SYMBOLS,
   TYPES,
   countActiveFilters,
   triStateOf,
@@ -11,6 +13,7 @@ import {
   type Facets,
   type Filters,
   type Sort,
+  type Status,
   type TriState,
 } from '@shiny/shared';
 import { useT } from '../i18n';
@@ -25,8 +28,8 @@ interface Props {
   filters: Filters;
   setFilters: (f: Filters | ((f: Filters) => Filters), mode?: 'push' | 'replace') => void;
   facets: Facets | undefined;
-  /** counts per status (0..3) in the current view, before the status filter */
-  statusCounts: [number, number, number, number];
+  /** counts per status in the current view, before the status filter */
+  statusCounts: Record<Status, number>;
   presets?: ReactNode;
 }
 
@@ -80,7 +83,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
   }, [q, filters.q, setFilters]);
 
   const setCat = (c: Category, v: TriState) => setFilters((f) => withCategory(f, c, v), 'push');
-  const statusAll = !filters.status.length || filters.status.length === 4;
+  const statusAll = !filters.status.length || filters.status.length === STATUSES.length;
   const statusChecked = (s: number) => statusAll || filters.status.includes(s);
   const sameSet = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -129,19 +132,19 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
       <fieldset>
         <legend>{t('filters.status')}</legend>
         <div className="chips">
-          {[0, 1, 2, 3].map((s) => (
+          {STATUSES.map((s) => (
             <label className="chip" key={s}>
               <input
                 type="checkbox"
                 checked={statusChecked(s)}
                 onChange={() => {
-                  const base = statusAll ? [0, 1, 2, 3] : filters.status;
-                  const next = toggle(base, s);
-                  setFilters((f) => ({ ...f, status: next.length === 4 ? [] : next }), 'push');
+                  const base = statusAll ? [...STATUSES] : filters.status;
+                  const next = toggle<number>(base, s);
+                  setFilters((f) => ({ ...f, status: next.length === STATUSES.length ? [] : next }), 'push');
                 }}
               />
               <span>
-                {t(`status.${s}` as 'status.0')} <span className="n">{statusCounts[s]}</span>
+                <span aria-hidden="true">{STATUS_SYMBOLS[s]}</span> {t(`status.${s}`)} <span className="n">{statusCounts[s]}</span>
               </span>
             </label>
           ))}
@@ -158,10 +161,10 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
           <button
             type="button"
             className="btn"
-            aria-pressed={sameSet(filters.status, STATUS_PRESETS.owned)}
-            onClick={() => setFilters((f) => ({ ...f, status: [...STATUS_PRESETS.owned] }), 'push')}
+            aria-pressed={sameSet(filters.status, STATUS_PRESETS.caught)}
+            onClick={() => setFilters((f) => ({ ...f, status: [...STATUS_PRESETS.caught] }), 'push')}
           >
-            {t('filters.owned')}
+            {t('filters.caught')}
           </button>
           <button
             type="button"

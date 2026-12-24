@@ -17,27 +17,27 @@ export function Header({ stats, actions }: { stats: ViewStats | null; actions?: 
       {stats && (
         <dl className="stats" aria-live="polite">
           <div>
-            <dt>{t('stats.seen')}</dt>
+            <dt>{t('stats.caught')}</dt>
             <dd>
-              {stats.seen}/{stats.total} <span className="pct">{fmt(stats.seenPct)}</span>
+              {stats.caught}/{stats.total} <span className="pct">{fmt(stats.caughtPct)}</span>
             </dd>
           </div>
           <div>
-            <dt>{t('stats.captured')}</dt>
+            <dt>{t('stats.lucky')}</dt>
             <dd>
-              {stats.captured}/{stats.total} <span className="pct">{fmt(stats.capturedPct)}</span>
+              {stats.lucky}/{stats.total} <span className="pct">{fmt(stats.luckyPct)}</span>
             </dd>
           </div>
           <div
             className="progress"
             role="progressbar"
-            aria-label={t('stats.captured')}
+            aria-label={t('stats.caught')}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={Math.round(stats.capturedPct)}
+            aria-valuenow={Math.round(stats.caughtPct)}
           >
-            <span className="progress-seen" style={{ width: `${stats.seenPct}%` }} />
-            <span className="progress-captured" style={{ width: `${stats.capturedPct}%` }} />
+            <span className="progress-caught" style={{ width: `${stats.caughtPct}%` }} />
+            <span className="progress-lucky" style={{ width: `${stats.luckyPct}%` }} />
           </div>
         </dl>
       )}

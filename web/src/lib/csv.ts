@@ -1,4 +1,4 @@
-import { STATUS_KEYS, type ShinyItem } from '@shiny/shared';
+import { STATUS_KEYS, toStatus, type ShinyItem } from '@shiny/shared';
 
 const FLAG_COLUMNS = [
   'legendary', 'mythical', 'ultrabeast',
@@ -17,7 +17,7 @@ export function toCsv(items: ShinyItem[], statuses: Record<string, number>): str
   const header = ['pid', 'dex', 'name', 'suffix', 'debut', 'gen', 'type1', 'type2', 'region', ...FLAG_COLUMNS, 'status', 'status_label'];
   const lines = [header.join(',')];
   for (const it of items) {
-    const status = statuses[it.pid] ?? 0;
+    const status = toStatus(statuses[it.pid]);
     lines.push(
       [
         it.pid,

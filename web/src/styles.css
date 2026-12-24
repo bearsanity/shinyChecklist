@@ -10,7 +10,6 @@
   --focus: #f08c00;
   --danger: #c92a2a;
   --tile-0: #e3e6ee;
-  --tile-1: #f4eab0;
   --tile-2: #f0c93a;
   --tile-3: #f0c93a;
   --tile-3-stripe: #ffffff66;
@@ -35,7 +34,6 @@
     --accent: #748ffc;
     --accent-text: #0f1220;
     --tile-0: #262b37;
-    --tile-1: #4d4721;
     --tile-2: #8f7410;
     --tile-3: #8f7410;
     --tile-3-stripe: #ffffff22;
@@ -55,7 +53,6 @@
   --accent: #748ffc;
   --accent-text: #0f1220;
   --tile-0: #262b37;
-  --tile-1: #4d4721;
   --tile-2: #8f7410;
   --tile-3: #8f7410;
   --tile-3-stripe: #ffffff22;
@@ -173,11 +170,11 @@ select {
   inset: 0 auto 0 0;
   border-radius: 4px;
 }
-.progress-seen {
-  background: #ffe06688;
-}
-.progress-captured {
+.progress-caught {
   background: #ffd43b;
+}
+.progress-lucky {
+  background: #51cf66;
 }
 .header-actions {
   display: flex;
@@ -369,12 +366,6 @@ select {
   filter: grayscale(0.7);
   opacity: 0.55;
 }
-.tile.status-1 {
-  background: var(--tile-1);
-}
-.tile.status-1 img {
-  opacity: 0.85;
-}
 .tile.status-2 {
   background: var(--tile-2);
 }
@@ -422,9 +413,9 @@ select {
   z-index: 2;
   left: 4px;
   bottom: 3px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
-  opacity: 0.7;
+  opacity: 0.9;
 }
 
 /* ---------- side panels (filters / settings) ---------- */
@@ -527,7 +518,7 @@ select {
   inset: 0;
   cursor: pointer;
 }
-.chip span {
+.chip input + span {
   display: inline-block;
   padding: 3px 8px;
   border: 1px solid var(--border);

@@ -1,9 +1,10 @@
+import { STATUSES } from '@shiny/shared';
 import { z } from 'zod';
 import type { Queryable } from '../db';
 
 export const statusItem = z.object({
   pid: z.string().min(3).max(80).regex(/^pm\d+[A-Za-z0-9_.]*$/, 'invalid pid'),
-  status: z.number().int().min(0).max(3),
+  status: z.literal(STATUSES),
 });
 export const statusItems = z.array(statusItem).max(5000);
 

@@ -18,10 +18,33 @@ export type PokemonType = (typeof TYPES)[number];
 export const REGIONS = ['alola', 'galarian', 'hisuian', 'paldean'] as const;
 export type Region = (typeof REGIONS)[number];
 
-/** Collection status: 0 none, 1 met (seen), 2 own (caught), 3 extra (spare). */
-export const STATUSES = [0, 1, 2, 3] as const;
+/**
+ * Collection status as stored: 0 none, 2 caught, 3 lucky (a lucky Pokémon is also caught).
+ * 1 was "met" in older versions; it is retired and must not be reused.
+ */
+export const STATUSES = [0, 2, 3] as const;
 export type Status = (typeof STATUSES)[number];
-export const STATUS_KEYS = ['none', 'met', 'own', 'extra'] as const;
+export const STATUS_KEYS: Record<Status, string> = { 0: 'none', 2: 'caught', 3: 'lucky' };
+export const STATUS_SYMBOLS: Record<Status, string> = { 0: '○', 2: '●', 3: '🍀' };
+
+export function isStatus(n: unknown): n is Status {
+  return (STATUSES as readonly unknown[]).includes(n);
+}
+
+/** Stored value → status; anything missing, retired or unknown counts as none. */
+export function toStatus(n: number | undefined): Status {
+  return isStatus(n) ? n : 0;
+}
+
+/** Click order: none → caught → lucky → none. */
+export function nextStatus(current: number): Status {
+  return STATUSES[(STATUSES.indexOf(toStatus(current)) + 1) % STATUSES.length];
+}
+
+/** Keyboard shortcuts 0, 1, 2 = none, caught, lucky (positions, not stored values). */
+export function statusForKey(key: string): Status | null {
+  return /^[0-9]$/.test(key) ? (STATUSES[Number(key)] ?? null) : null;
+}
 
 /** Languages available for Pokémon names (columns of data/name.csv). */
 export const NAME_LANGS = ['en', 'ja', 'ko', 'zh', 'fr', 'de', 'es', 'it'] as const;
