@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { countActiveFilters } from '@shiny/shared';
 import { useShinies } from './hooks/useShinies';
 import { useStatuses } from './hooks/useStatuses';
-import { useT } from './i18n';
 import { applyStatusFilter, computeStats } from './lib/stats';
 import { useSettings } from './state/settings';
 import { useFilters } from './state/urlFilters';
@@ -37,7 +36,6 @@ function useTheme() {
 
 export function App() {
   useTheme();
-  const t = useT();
   const [filters, setFilters] = useFilters();
   const [showFilters, setShowFilters] = useState(() => window.innerWidth > 960);
   const [dialog, setDialog] = useState<'settings' | 'share' | null>(null);
@@ -57,12 +55,12 @@ export function App() {
   const visibleItems = useMemo(() => visibleGroups.flatMap((g) => g.items), [visibleGroups]);
 
   useEffect(() => {
-    document.title = stats ? `${t('app.title')} · ${stats.caught}/${stats.total}` : t('app.title');
-  }, [stats, t]);
+    document.title = stats ? `Shiny Checklist · ${stats.caught}/${stats.total}` : 'Shiny Checklist';
+  }, [stats]);
 
   return (
     <>
-      <SkipNavLink id="grid">{t('app.skip')}</SkipNavLink>
+      <SkipNavLink id="grid">Skip to the grid</SkipNavLink>
       <Header
         stats={stats}
         actions={
@@ -72,15 +70,15 @@ export function App() {
               aria-controls="filters"
               onClick={() => setShowFilters((v) => !v)}
             >
-              {t('filters.title')}
+              Filters
               {activeFilters > 0 && (
-                <Badge bg="gold" color="black" borderRadius="full" aria-label={t('filters.active', { n: activeFilters })}>
+                <Badge bg="gold" color="black" borderRadius="full" aria-label={`${activeFilters} active`}>
                   {activeFilters}
                 </Badge>
               )}
             </HeaderButton>
-            <HeaderButton onClick={() => setDialog('share')}>{t('share.title')}</HeaderButton>
-            <HeaderButton onClick={() => setDialog('settings')}>{t('settings.title')}</HeaderButton>
+            <HeaderButton onClick={() => setDialog('share')}>Share</HeaderButton>
+            <HeaderButton onClick={() => setDialog('settings')}>Settings</HeaderButton>
             <AccountButton />
           </>
         }
@@ -96,6 +94,7 @@ export function App() {
         pt={{ base: '2', lg: '3' }}
         pb="12"
       >
+        {/* Filter panel */}
         {showFilters && (
           <FilterPanel
             filters={filters}
@@ -105,18 +104,19 @@ export function App() {
             presets={<Presets filters={filters} onApply={(f) => setFilters(f, 'push')} />}
           />
         )}
+        {/* Notices and grid */}
         <Box as="section" flex="1" minW="0" aria-busy={shinies.isFetching}>
           {signedIn && <ImportBanner />}
-          {shinies.isError && <ErrorNotice message={t('app.error')} onRetry={() => void shinies.refetch()} />}
-          {state === 'error' && <ErrorNotice message={t('sync.loadError')} onRetry={() => void retry()} />}
+          {shinies.isError && <ErrorNotice message="Could not load the list." onRetry={() => void shinies.refetch()} />}
+          {state === 'error' && <ErrorNotice message="Could not load your collection, so editing is off." onRetry={() => void retry()} />}
           {shinies.isLoading && (
             <HStack p="3" color="fg.muted">
-              <Spinner size="sm" /> {t('app.loading')}
+              <Spinner size="sm" /> Loading shinies…
             </HStack>
           )}
           {groups && ready && !visibleGroups.length && (
             <Text p="3" color="fg.muted">
-              {t('app.empty')}
+              No shinies match these filters.
             </Text>
           )}
           {groups && (
@@ -130,6 +130,7 @@ export function App() {
           )}
         </Box>
       </Flex>
+      {/* Dialogs and messages */}
       <SettingsDialog open={dialog === 'settings'} onClose={() => setDialog(null)} />
       <ShareDialog open={dialog === 'share'} onClose={() => setDialog(null)} items={visibleItems} statuses={statuses} />
       <Toast />

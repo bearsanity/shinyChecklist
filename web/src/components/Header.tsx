@@ -1,6 +1,5 @@
 import { Box, Flex, Heading, HStack, Progress, Span, chakra } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
-import { useT } from '../i18n';
 import type { ViewStats } from '../lib/stats';
 
 function Stat({ label, count, total, pct }: { label: string; count: number; total: number; pct: number }) {
@@ -18,7 +17,6 @@ function Stat({ label, count, total, pct }: { label: string; count: number; tota
 }
 
 export function Header({ stats, actions }: { stats: ViewStats | null; actions?: ReactNode }) {
-  const t = useT();
   return (
     <Flex
       as="header"
@@ -35,14 +33,16 @@ export function Header({ stats, actions }: { stats: ViewStats | null; actions?: 
       bgImage="linear-gradient(110deg, {colors.header.from}, {colors.header.to})"
       boxShadow="md"
     >
+      {/* App title */}
       <HStack gap="2">
         {/* <Span color="gold" fontSize="xl" aria-hidden="true">
           ★
         </Span> */}
         <Heading as="h1" size="md" color="inherit">
-          {t('app.title')}
+          Shiny Checklist
         </Heading>
       </HStack>
+      {/* Collection progress */}
       {stats && (
         <Flex
           wrap="wrap"
@@ -54,11 +54,11 @@ export function Header({ stats, actions }: { stats: ViewStats | null; actions?: 
           width={{ base: 'full', lg: 'auto' }}
         >
           <chakra.dl display="contents" aria-live="polite">
-            <Stat label={t('stats.caught')} count={stats.caught} total={stats.total} pct={stats.caughtPct} />
-            <Stat label={t('stats.lucky')} count={stats.lucky} total={stats.total} pct={stats.luckyPct} />
+            <Stat label="Caught" count={stats.caught} total={stats.total} pct={stats.caughtPct} />
+            <Stat label="Lucky" count={stats.lucky} total={stats.total} pct={stats.luckyPct} />
           </chakra.dl>
           <Progress.Root value={stats.caughtPct} width="140px" size="sm">
-            <Progress.Track aria-label={t('stats.caught')} bg="whiteAlpha.300" borderRadius="full" boxShadow="none">
+            <Progress.Track aria-label="Caught" bg="whiteAlpha.300" borderRadius="full" boxShadow="none">
               <Progress.Range bg="gold" />
               {/* lucky is part of caught, so it is drawn on top */}
               <Box position="absolute" insetY="0" left="0" bg="clover" style={{ width: `${stats.luckyPct}%` }} />
@@ -66,6 +66,7 @@ export function Header({ stats, actions }: { stats: ViewStats | null; actions?: 
           </Progress.Root>
         </Flex>
       )}
+      {/* Buttons */}
       <Flex wrap="wrap" gap="1.5" ml="auto">
         {actions}
       </Flex>

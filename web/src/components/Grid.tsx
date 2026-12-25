@@ -2,7 +2,6 @@ import { Box, Flex, Heading, Span } from '@chakra-ui/react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toStatus, type ShinyGroup, type Sort } from '@shiny/shared';
-import { useT } from '../i18n';
 import { packRows } from '../lib/layout';
 import { useSettings } from '../state/settings';
 import { Tile } from './Tile';
@@ -40,7 +39,6 @@ interface GridProps {
  * viewport are mounted, so 1,400+ tiles stay cheap. Images also lazy-load.
  */
 export function Grid({ groups, sort, statuses, disabled, onChange }: GridProps) {
-  const t = useT();
   const { tileSize, showName, showSuffix } = useSettings();
   const [ref, width] = useWidth<HTMLDivElement>();
   // tiles shrink a bit on small screens, like the original
@@ -52,11 +50,11 @@ export function Grid({ groups, sort, statuses, disabled, onChange }: GridProps) 
   );
 
   const tileRowH = tile + 2 * PAD + ROW_GAP;
-  // server labels are English; localize generation / unknown-year headers
+  // tidy the server's labels for generations and unknown years
   const headerLabel = (key: string, label: string) => {
     const gen = /^h:gen(\d+)$/.exec(key);
-    if (gen) return Number(gen[1]) ? t('group.gen', { n: gen[1] }) : t('group.unknown');
-    return label === 'unknown' ? t('group.unknown') : label;
+    if (gen) return Number(gen[1]) ? `Generation ${gen[1]}` : 'Unknown';
+    return label === 'unknown' ? 'Unknown' : label;
   };
   const virtualizer = useWindowVirtualizer({
     count: rows.length,
@@ -119,7 +117,6 @@ export function Grid({ groups, sort, statuses, disabled, onChange }: GridProps) 
                         showSuffix={showSuffix}
                         disabled={disabled}
                         onChange={onChange}
-                        t={t}
                       />
                     ))}
                   </Flex>

@@ -2,12 +2,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api';
 import { ME_KEY, useMe } from '../hooks/useMe';
-import { useT } from '../i18n';
 import { AuthDialog } from './AuthDialog';
 import { HeaderButton } from './HeaderButton';
 
 export function AccountButton() {
-  const t = useT();
   const qc = useQueryClient();
   const me = useMe();
   const [open, setOpen] = useState(false);
@@ -23,14 +21,14 @@ export function AccountButton() {
           await qc.resetQueries({ queryKey: ME_KEY });
         }}
       >
-        {t('auth.signOut')}
+        Sign out
       </HeaderButton>
     );
   }
   return (
     <>
-      <HeaderButton title={t('auth.local')} onClick={() => setOpen(true)}>
-        {t('auth.signIn')}
+      <HeaderButton title="Progress is saved in this browser. Sign in to sync it." onClick={() => setOpen(true)}>
+        Sign in
       </HeaderButton>
       <AuthDialog open={open} onClose={() => setOpen(false)} />
     </>

@@ -1,10 +1,9 @@
 import { Toaster, Toast as ChakraToast, createToaster } from '@chakra-ui/react';
-import { t, type TFunc } from '../i18n';
 
 const toaster = createToaster({ placement: 'bottom', duration: 4000 });
 
-export function showError(message: Parameters<TFunc>[0]) {
-  toaster.create({ type: 'error', description: t(message) });
+export function showError(message: string) {
+  toaster.create({ type: 'error', description: message });
 }
 
 export function Toast() {

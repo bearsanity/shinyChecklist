@@ -1,5 +1,5 @@
 import { Box, Slider, Stack, Text } from '@chakra-ui/react';
-import { useT } from '../i18n';
+import { THEME_LABELS } from '../labels';
 import { useSettings, type Theme } from '../state/settings';
 import { CheckRow, Segmented } from './controls';
 import { Dialog } from './Dialog';
@@ -7,11 +7,11 @@ import { Dialog } from './Dialog';
 const THEMES: Theme[] = ['system', 'light', 'dark'];
 
 export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const t = useT();
   const s = useSettings();
   return (
-    <Dialog open={open} onClose={onClose} title={t('settings.title')}>
+    <Dialog open={open} onClose={onClose} title="Settings">
       <Stack gap="4">
+        {/* Tile size */}
         <Slider.Root
           size="sm"
           min={64}
@@ -21,7 +21,7 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
           onValueChange={(e) => s.set({ tileSize: e.value[0] })}
         >
           <Slider.Label>
-            {t('settings.tileSize')}{' '}
+            Tile size{' '}
             <Text as="span" color="fg.muted" fontWeight="normal">
               {s.tileSize}px
             </Text>
@@ -33,20 +33,22 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
             <Slider.Thumbs />
           </Slider.Control>
         </Slider.Root>
+        {/* Tile captions */}
         <CheckRow checked={s.showName} onChange={(showName) => s.set({ showName })}>
-          {t('settings.showName')}
+          Show names
         </CheckRow>
         <CheckRow checked={s.showSuffix} onChange={(showSuffix) => s.set({ showSuffix })}>
-          {t('settings.showSuffix')}
+          Show form / costume label
         </CheckRow>
+        {/* Theme */}
         <Box>
           <Text fontSize="sm" fontWeight="medium" mb="1">
-            {t('settings.theme')}
+            Theme
           </Text>
           <Segmented
-            label={t('settings.theme')}
+            label="Theme"
             value={s.theme}
-            options={THEMES.map((value) => ({ value, label: t(`settings.theme.${value}`) }))}
+            options={THEMES.map((value) => ({ value, label: THEME_LABELS[value] }))}
             onChange={(theme) => s.set({ theme })}
           />
         </Box>

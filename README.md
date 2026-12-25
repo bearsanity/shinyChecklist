@@ -16,9 +16,9 @@ accounts with synced progress, and saved filter presets.
   shows how many shinies it affects.
 - **Tracking** works anonymously (localStorage). Creating an account imports that progress; signed-in clicks
   sync to Postgres with optimistic, batched updates.
-- **Settings** for tile size, names and suffixes, and light/dark/system theme. The UI is English-only for now:
-  strings live in one table in `web/src/i18n.ts`, and `name.csv` keeps names in 8 languages in the database
-  (used by search), so other languages can be added back later. **Share** copies a link to the current view or exports it as CSV.
+- **Settings** for tile size, names and suffixes, and light/dark/system theme. The UI is English-only:
+  text is written directly in the components, with labels for data values in `web/src/labels.ts`. `name.csv` keeps
+  names in 8 languages in the database, which search uses. **Share** copies a link to the current view or exports it as CSV.
 
 ## Repository layout
 

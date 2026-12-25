@@ -1,9 +1,7 @@
 import { CloseButton, Dialog as ChakraDialog, Portal } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
-import { useT } from '../i18n';
 
 export function Dialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  const t = useT();
   return (
     <ChakraDialog.Root open={open} onOpenChange={(e) => !e.open && onClose()} size="sm" placement="center" lazyMount unmountOnExit>
       <Portal>
@@ -15,7 +13,7 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
             </ChakraDialog.Header>
             <ChakraDialog.Body>{children}</ChakraDialog.Body>
             <ChakraDialog.CloseTrigger asChild>
-              <CloseButton size="sm" aria-label={t('close')} />
+              <CloseButton size="sm" aria-label="Close" />
             </ChakraDialog.CloseTrigger>
           </ChakraDialog.Content>
         </ChakraDialog.Positioner>

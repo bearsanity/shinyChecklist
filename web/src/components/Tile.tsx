@@ -1,7 +1,7 @@
 import { chakra } from '@chakra-ui/react';
 import { memo, useState, type KeyboardEvent } from 'react';
 import { STATUS_SYMBOLS, nextStatus, shinyImageUrl, statusForKey, type ShinyItem, type Status } from '@shiny/shared';
-import type { TFunc } from '../i18n';
+import { STATUS_LABELS } from '../labels';
 import { parseTileStyle } from '../lib/tileStyle';
 import { tileStyles } from '../theme';
 
@@ -17,16 +17,14 @@ interface TileProps {
   /** true until the collection is loaded: editing before that would overwrite saved data */
   disabled: boolean;
   onChange: (pid: string, status: number) => void;
-  t: TFunc;
 }
 
 /** One shiny. Click / Enter / Space cycles none → caught → lucky; keys 0–2 set one directly. */
-export const Tile = memo(function Tile({ item, status, showName, showSuffix, disabled, onChange, t }: TileProps) {
+export const Tile = memo(function Tile({ item, status, showName, showSuffix, disabled, onChange }: TileProps) {
   const [broken, setBroken] = useState(false);
   const name = displayName(item);
   const suffix = item.suffix?.replace(/\n/g, ' ');
-  const statusLabel = t(`status.${status}`);
-  const label = t('tile.label', { name, dex: item.dex, suffix: suffix ? ` (${suffix})` : '', status: statusLabel });
+  const label = `${name} #${item.dex}${suffix ? ` (${suffix})` : ''}. Status: ${STATUS_LABELS[status]}. Press to change.`;
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     const picked = statusForKey(e.key);

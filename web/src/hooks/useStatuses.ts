@@ -25,7 +25,7 @@ export function useStatuses() {
     batcher.current = new StatusBatcher(api.syncStatuses, () => {
       // roll back the optimistic update: drop it and lock the tiles until the server's version is loaded
       void qc.resetQueries({ queryKey: STATUS_KEY });
-      showError('sync.error');
+      showError('Could not save your change; reloaded from the server.');
     });
   }
 

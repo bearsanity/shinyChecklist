@@ -3,13 +3,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api';
 import { STATUS_KEY } from '../hooks/useStatuses';
-import { useT } from '../i18n';
+import { GENERIC_ERROR } from '../labels';
 import { countLocal, useLocalStatus } from '../state/localStatus';
 import { showError } from './Toast';
 
 /** Shown to a signed-in user whose browser still holds an anonymous collection that was never imported. */
 export function ImportBanner() {
-  const t = useT();
   const qc = useQueryClient();
   const statuses = useLocalStatus((s) => s.statuses);
   const importedAt = useLocalStatus((s) => s.importedAt);
@@ -28,21 +27,21 @@ export function ImportBanner() {
       // reset, not invalidate: tiles stay locked until the merged collection is loaded
       await qc.resetQueries({ queryKey: STATUS_KEY });
     } catch {
-      showError('auth.error.generic');
+      showError(GENERIC_ERROR);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Alert.Root status="info" role="region" aria-label={t('auth.importNow')} mb="3" alignItems="center" flexWrap="wrap">
+    <Alert.Root status="info" role="region" aria-label="Import into my account" mb="3" alignItems="center" flexWrap="wrap">
       <Alert.Indicator />
-      <Alert.Title flex="1">{t('auth.importBanner', { n })}</Alert.Title>
+      <Alert.Title flex="1">You have {n} statuses saved in this browser.</Alert.Title>
       <Button size="xs" onClick={doImport} loading={busy}>
-        {t('auth.importNow')}
+        Import into my account
       </Button>
       <Button size="xs" variant="outline" onClick={() => setDismissed(true)}>
-        {t('auth.dismiss')}
+        Dismiss
       </Button>
     </Alert.Root>
   );

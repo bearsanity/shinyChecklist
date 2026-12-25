@@ -4,13 +4,12 @@ import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api';
 import { ME_KEY } from '../hooks/useMe';
 import { STATUS_KEY } from '../hooks/useStatuses';
-import { useT } from '../i18n';
+import { AUTH_ERROR_LABELS, GENERIC_ERROR } from '../labels';
 import { countLocal, useLocalStatus } from '../state/localStatus';
 import { CheckRow } from './controls';
 import { Dialog } from './Dialog';
 
 export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const t = useT();
   const qc = useQueryClient();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
@@ -39,28 +38,23 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
       await qc.invalidateQueries({ queryKey: STATUS_KEY });
       onClose();
     } catch (err) {
-      const code = err instanceof ApiError ? err.code : 'generic';
-      const key = `auth.error.${code}`;
-      setError(
-        ['invalid_credentials', 'email_taken', 'too_many_requests'].includes(code)
-          ? t(key as 'auth.error.generic')
-          : t('auth.error.generic'),
-      );
+      setError((err instanceof ApiError && AUTH_ERROR_LABELS[err.code]) || GENERIC_ERROR);
     } finally {
       setBusy(false);
     }
   };
 
-  const title = mode === 'login' ? t('auth.signIn') : t('auth.register');
+  const title = mode === 'login' ? 'Sign in' : 'Create account';
   return (
     <Dialog open={open} onClose={onClose} title={title}>
       <Stack as="form" gap="4" onSubmit={submit}>
+        {/* Email and password */}
         <Field.Root required>
-          <Field.Label>{t('auth.email')}</Field.Label>
+          <Field.Label>Email</Field.Label>
           <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field.Root>
         <Field.Root required>
-          <Field.Label>{t('auth.password')}</Field.Label>
+          <Field.Label>Password (8+ characters)</Field.Label>
           <Input
             type="password"
             minLength={8}
@@ -70,9 +64,10 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
             onChange={(e) => setPassword(e.target.value)}
           />
         </Field.Root>
+        {/* Import progress saved in this browser */}
         {mode === 'register' && localCount > 0 && (
           <CheckRow checked={importLocal} onChange={setImportLocal}>
-            {t('auth.import', { n: localCount })}
+            Import my {localCount} locally tracked statuses
           </CheckRow>
         )}
         {error && (
@@ -81,6 +76,7 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
             <Alert.Title>{error}</Alert.Title>
           </Alert.Root>
         )}
+        {/* Submit, or switch between sign in and sign up */}
         <Button type="submit" loading={busy}>
           {title}
         </Button>
@@ -93,7 +89,7 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
             setError(null);
           }}
         >
-          {mode === 'login' ? t('auth.needAccount') : t('auth.haveAccount')}
+          {mode === 'login' ? 'New here? Create an account' : 'Have an account? Sign in'}
         </Button>
       </Stack>
     </Dialog>

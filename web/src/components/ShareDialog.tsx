@@ -1,7 +1,6 @@
 import { Button, Flex, Input, Stack, VisuallyHidden } from '@chakra-ui/react';
 import { useState } from 'react';
 import type { ShinyItem } from '@shiny/shared';
-import { useT } from '../i18n';
 import { downloadText, toCsv } from '../lib/csv';
 import { Dialog } from './Dialog';
 
@@ -16,7 +15,6 @@ export function ShareDialog({
   items: ShinyItem[];
   statuses: Record<string, number>;
 }) {
-  const t = useT();
   const [copied, setCopied] = useState(false);
   const url = window.location.href;
 
@@ -32,12 +30,12 @@ export function ShareDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title={t('share.title')}>
+    <Dialog open={open} onClose={onClose} title="Share">
       <Stack gap="3">
         <Input id="share-url" size="sm" aria-label="URL" readOnly value={url} onFocus={(e) => e.target.select()} />
         <Flex wrap="wrap" gap="2">
           <Button size="sm" onClick={copy}>
-            {copied ? t('share.copied') : t('share.copy')}
+            {copied ? 'Link copied' : 'Copy link to this view'}
           </Button>
           <Button
             size="sm"
@@ -46,10 +44,10 @@ export function ShareDialog({
               downloadText(`shinies-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(items, statuses))
             }
           >
-            {t('share.csv')} ({items.length})
+            Export CSV of this view ({items.length})
           </Button>
         </Flex>
-        <VisuallyHidden aria-live="polite">{copied ? t('share.copied') : ''}</VisuallyHidden>
+        <VisuallyHidden aria-live="polite">{copied ? 'Link copied' : ''}</VisuallyHidden>
       </Stack>
     </Dialog>
   );

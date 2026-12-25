@@ -22,7 +22,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await page.keyboard.press('Enter');                // -> caught
   await page.keyboard.press('2');                    // -> lucky (3)
   assert(await page.locator('[data-pid="pm4"]').getAttribute('data-status') === '3', 'keyboard Enter + digit');
-  assert((await page.locator('[data-pid="pm4"]').getAttribute('aria-label')).includes('lucky'), 'aria label has status');
+  assert((await page.locator('[data-pid="pm4"]').getAttribute('aria-label')).includes('Status: Lucky.'), 'aria label has status');
   const pm4 = page.locator('[data-pid="pm4"]');
   const cls = async () => pm4.getAttribute('data-status');
   const seen = [];

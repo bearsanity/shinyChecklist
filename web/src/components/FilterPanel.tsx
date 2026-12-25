@@ -17,7 +17,7 @@ import {
   type Status,
   type TriState,
 } from '@shiny/shared';
-import { useT } from '../i18n';
+import { CATEGORY_LABELS, STATUS_LABELS, TRI_STATE_LABELS } from '../labels';
 import { Chip, Section, Segmented } from './controls';
 
 const MAIN_CATEGORIES: Category[] = [
@@ -48,8 +48,7 @@ function TriStateRow({
   count: number | undefined;
   onChange: (v: TriState) => void;
 }) {
-  const t = useT();
-  const label = t(`cat.${category}`);
+  const label = CATEGORY_LABELS[category];
   return (
     <Flex align="center" justify="space-between" gap="2">
       <Text fontSize="sm">
@@ -61,7 +60,7 @@ function TriStateRow({
       <Segmented
         label={`${label}${count !== undefined ? ` (${count})` : ''}`}
         value={value}
-        options={TRI_STATES.map((o) => ({ value: o, label: t(`filters.${o}`) }))}
+        options={TRI_STATES.map((o) => ({ value: o, label: TRI_STATE_LABELS[o] }))}
         onChange={onChange}
       />
     </Flex>
@@ -81,7 +80,6 @@ function toggle<T>(list: T[], v: T): T[] {
 }
 
 export function FilterPanel({ filters, setFilters, facets, statusCounts, presets }: Props) {
-  const t = useT();
   const active = countActiveFilters(filters);
 
   // search box: local state, written to the URL after a short pause
@@ -99,16 +97,16 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
   const sameSet = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x) => b.includes(x));
 
   const statusButtons: Array<{ label: string; status: readonly Status[] }> = [
-    { label: t('filters.missing'), status: STATUS_PRESETS.missing },
-    { label: t('filters.caught'), status: STATUS_PRESETS.caught },
-    { label: t('filters.allStatus'), status: [] },
+    { label: 'Missing only', status: STATUS_PRESETS.missing },
+    { label: 'Caught only', status: STATUS_PRESETS.caught },
+    { label: 'All', status: [] },
   ];
 
   return (
     <Box
       as="aside"
       id="filters"
-      aria-label={t('filters.title')}
+      aria-label="Filters"
       flex="none"
       width={{ base: 'full', lg: '320px' }}
       position={{ base: 'static', lg: 'sticky' }}
@@ -120,9 +118,10 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
       borderWidth="1px"
       borderRadius="panel"
     >
+      {/* Title and reset */}
       <Flex align="center" justify="space-between" gap="2" mb="2">
         <Heading as="h2" size="md">
-          {t('filters.title')}{' '}
+          Filters{' '}
           {active > 0 && (
             <Badge bg="gold" color="black" borderRadius="full">
               {active}
@@ -135,38 +134,40 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
           onClick={() => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort }, 'push')}
           disabled={!active}
         >
-          {t('filters.reset')}
+          Reset filters
         </Button>
       </Flex>
 
+      {/* Search */}
       <Stack gap="2" paddingBottom='2' paddingTop='2'>
         <Input
           type="search"
           size="sm"
-          aria-label={t('filters.search')}
-          placeholder={t('filters.search')}
+          aria-label="Search name or #dex"
+          placeholder="Search name or #dex"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           maxLength={100}
           autoComplete="off"
         />
         {/* <Field.Root orientation="horizontal">
-          <Field.Label flex="none">{t('filters.sort')}</Field.Label>
+          <Field.Label flex="none">Sort by</Field.Label>
           <NativeSelect.Root size="sm">
             <NativeSelect.Field
               value={filters.sort}
               onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value as Sort }), 'push')}
             >
-              <option value="family">{t('sort.family')}</option>
-              <option value="dex">{t('sort.dex')}</option>
-              <option value="debut">{t('sort.debut')}</option>
+              <option value="family">Family group</option>
+              <option value="dex">Pokédex number</option>
+              <option value="debut">Debut date</option>
             </NativeSelect.Field>
             <NativeSelect.Indicator />
           </NativeSelect.Root>
         </Field.Root> */}
       </Stack>
 
-      <Section title={t('filters.status')}>
+      {/* Collection status */}
+      <Section title="Collection">
         <Flex wrap="wrap" gap="1">
           {STATUSES.map((s) => (
             <Chip
@@ -178,7 +179,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
                 setFilters((f) => ({ ...f, status: next.length === STATUSES.length ? [] : next }), 'push');
               }}
             >
-              <span aria-hidden="true">{STATUS_SYMBOLS[s]}</span> {t(`status.${s}`)} <Count>{statusCounts[s]}</Count>
+              <span aria-hidden="true">{STATUS_SYMBOLS[s]}</span> {STATUS_LABELS[s]} <Count>{statusCounts[s]}</Count>
             </Chip>
           ))}
         </Flex>
@@ -200,22 +201,25 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
         </Flex>
       </Section>
 
-      <Section title={t('filters.categories')}>
+      {/* Categories: show, hide or only */}
+      <Section title="Categories">
         <Text fontSize="xs" color="fg.muted">
-          {t('filters.hint')}
+          “Hide” and “Only” numbers show how many shinies each option affects.
         </Text>
         {MAIN_CATEGORIES.map((c) => (
           <TriStateRow key={c} category={c} value={triStateOf(filters, c)} count={facets?.cat[c]} onChange={(v) => setCat(c, v)} />
         ))}
       </Section>
 
-      <Section title={t('filters.regions')}>
+      {/* Regional forms */}
+      <Section title="Regional forms">
         {REGION_CATEGORIES.map((c) => (
           <TriStateRow key={c} category={c} value={triStateOf(filters, c)} count={facets?.cat[c]} onChange={(v) => setCat(c, v)} />
         ))}
       </Section>
 
-      <Section title={t('filters.gen')}>
+      {/* Generation */}
+      <Section title="Generation">
         <Flex wrap="wrap" gap="1">
           {GENS.map((g) => (
             <Chip
@@ -229,7 +233,8 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
         </Flex>
       </Section>
 
-      <Section title={t('filters.type')}>
+      {/* Type */}
+      <Section title="Type">
         <Flex wrap="wrap" gap="1">
           {TYPES.map((ty) => (
             <Chip
@@ -243,6 +248,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
         </Flex>
       </Section>
 
+      {/* Saved presets */}
       {presets}
     </Box>
   );
