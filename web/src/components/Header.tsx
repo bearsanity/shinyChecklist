@@ -36,9 +36,9 @@ export function Header({ stats, actions }: { stats: ViewStats | null; actions?: 
       boxShadow="md"
     >
       <HStack gap="2">
-        <Span color="gold" fontSize="xl" aria-hidden="true">
+        {/* <Span color="gold" fontSize="xl" aria-hidden="true">
           ★
-        </Span>
+        </Span> */}
         <Heading as="h1" size="md" color="inherit">
           {t('app.title')}
         </Heading>

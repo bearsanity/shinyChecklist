@@ -139,7 +139,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
         </Button>
       </Flex>
 
-      <Stack gap="2">
+      <Stack gap="2" paddingBottom='2' paddingTop='2'>
         <Input
           type="search"
           size="sm"
@@ -150,7 +150,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
           maxLength={100}
           autoComplete="off"
         />
-        <Field.Root orientation="horizontal">
+        {/* <Field.Root orientation="horizontal">
           <Field.Label flex="none">{t('filters.sort')}</Field.Label>
           <NativeSelect.Root size="sm">
             <NativeSelect.Field
@@ -163,7 +163,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
             </NativeSelect.Field>
             <NativeSelect.Indicator />
           </NativeSelect.Root>
-        </Field.Root>
+        </Field.Root> */}
       </Stack>
 
       <Section title={t('filters.status')}>
