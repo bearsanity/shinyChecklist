@@ -1,22 +1,22 @@
-import { useEffect } from 'react';
-import { useT } from '../i18n';
-import { useToast } from '../state/toast';
+import { Toaster, Toast as ChakraToast, createToaster } from '@chakra-ui/react';
+import { t, type TFunc } from '../i18n';
+
+const toaster = createToaster({ placement: 'bottom', duration: 4000 });
+
+export function showError(message: Parameters<TFunc>[0]) {
+  toaster.create({ type: 'error', description: t(message) });
+}
 
 export function Toast() {
-  const t = useT();
-  const { message, id, clear } = useToast();
-  useEffect(() => {
-    if (!message) return;
-    const timer = setTimeout(clear, 4000);
-    return () => clearTimeout(timer);
-  }, [message, id, clear]);
   return (
-    <div className="toast-region" role="status" aria-live="polite">
-      {message && (
-        <div className="toast" key={id}>
-          {t(message)}
-        </div>
+    <Toaster toaster={toaster}>
+      {(toast) => (
+        <ChakraToast.Root width={{ base: 'full', sm: 'sm' }}>
+          <ChakraToast.Indicator />
+          <ChakraToast.Description flex="1">{toast.description}</ChakraToast.Description>
+          <ChakraToast.CloseTrigger />
+        </ChakraToast.Root>
       )}
-    </div>
+    </Toaster>
   );
 }

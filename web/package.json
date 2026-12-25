@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@chakra-ui/react": "^3.38.0",
+    "@emotion/react": "^11.14.0",
     "@shiny/shared": "*",
     "@tanstack/react-query": "^5.108.5",
     "@tanstack/react-virtual": "^3.14.32",

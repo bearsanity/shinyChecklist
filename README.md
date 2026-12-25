@@ -26,7 +26,8 @@ accounts with synced progress, and saved filter presets.
 data/          pm.csv, name.csv (from the original repo), types.json + species-flags.json (cached PokeAPI data)
 shared/        TypeScript shared by API and UI: filter schema + URL (de)serialization, constants, API types
 server/        Express API (TypeScript), node-pg-migrate SQL migrations, seed, classify()
-web/           React + Vite + TypeScript UI (TanStack Query, Zustand, @tanstack/react-virtual)
+web/           React + Vite + TypeScript UI (Chakra UI, TanStack Query, Zustand, @tanstack/react-virtual);
+               colours, breakpoints and the tile style are in web/src/theme.ts, there is no separate CSS file
 docs/          CLASSIFICATION.md (generated report of how every pid is classified)
 scripts/       e2e-smoke.cjs (Playwright smoke test)
 render.yaml    Render blueprint      docker-compose.yml   local development only

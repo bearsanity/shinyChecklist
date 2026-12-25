@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import { api } from '../api';
+import { showError } from '../components/Toast';
 import { collectionState, StatusBatcher } from '../lib/statusSync';
 import { useLocalStatus } from '../state/localStatus';
-import { useToast } from '../state/toast';
 import { useMe } from './useMe';
 
 const EMPTY: Record<string, number> = {};
@@ -19,14 +19,13 @@ export function useStatuses() {
   const me = useMe();
   const signedIn = !!me.data?.user;
   const localStatuses = useLocalStatus((s) => s.statuses);
-  const toast = useToast((s) => s.show);
 
   const batcher = useRef<StatusBatcher | null>(null);
   if (!batcher.current) {
     batcher.current = new StatusBatcher(api.syncStatuses, () => {
       // roll back the optimistic update: drop it and lock the tiles until the server's version is loaded
       void qc.resetQueries({ queryKey: STATUS_KEY });
-      toast('sync.error');
+      showError('sync.error');
     });
   }
 

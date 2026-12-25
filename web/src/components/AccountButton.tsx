@@ -4,6 +4,7 @@ import { api } from '../api';
 import { ME_KEY, useMe } from '../hooks/useMe';
 import { useT } from '../i18n';
 import { AuthDialog } from './AuthDialog';
+import { HeaderButton } from './HeaderButton';
 
 export function AccountButton() {
   const t = useT();
@@ -14,9 +15,7 @@ export function AccountButton() {
 
   if (user) {
     return (
-      <button
-        type="button"
-        className="btn"
+      <HeaderButton
         title={user.email}
         onClick={async () => {
           await api.logout();
@@ -25,14 +24,14 @@ export function AccountButton() {
         }}
       >
         {t('auth.signOut')}
-      </button>
+      </HeaderButton>
     );
   }
   return (
     <>
-      <button type="button" className="btn" title={t('auth.local')} onClick={() => setOpen(true)}>
+      <HeaderButton title={t('auth.local')} onClick={() => setOpen(true)}>
         {t('auth.signIn')}
-      </button>
+      </HeaderButton>
       <AuthDialog open={open} onClose={() => setOpen(false)} />
     </>
   );

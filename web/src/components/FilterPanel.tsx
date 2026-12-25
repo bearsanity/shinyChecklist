@@ -1,4 +1,5 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { Badge, Box, Button, Field, Flex, Heading, Input, NativeSelect, Span, Stack, Text } from '@chakra-ui/react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   DEFAULT_FILTERS,
   GENS,
@@ -17,6 +18,7 @@ import {
   type TriState,
 } from '@shiny/shared';
 import { useT } from '../i18n';
+import { Chip, Section, Segmented } from './controls';
 
 const MAIN_CATEGORIES: Category[] = [
   'legendary', 'mythical', 'ultrabeast',
@@ -33,6 +35,8 @@ interface Props {
   presets?: ReactNode;
 }
 
+const TRI_STATES: TriState[] = ['show', 'hide', 'only'];
+
 function TriStateRow({
   category,
   value,
@@ -45,23 +49,30 @@ function TriStateRow({
   onChange: (v: TriState) => void;
 }) {
   const t = useT();
-  const name = useId();
-  const label = t(`cat.${category}` as 'cat.costume');
-  const options: TriState[] = ['show', 'hide', 'only'];
+  const label = t(`cat.${category}`);
   return (
-    <div className="tri" role="radiogroup" aria-label={`${label}${count !== undefined ? ` (${count})` : ''}`}>
-      <span className="tri-name">
-        {label} {count !== undefined && <span className="muted">({count})</span>}
-      </span>
-      <span className="seg">
-        {options.map((o) => (
-          <label key={o}>
-            <input type="radio" name={name} value={o} checked={value === o} onChange={() => onChange(o)} />
-            <span>{t(`filters.${o}` as 'filters.show')}</span>
-          </label>
-        ))}
-      </span>
-    </div>
+    <Flex align="center" justify="space-between" gap="2">
+      <Text fontSize="sm">
+        {label}{' '}
+        {count !== undefined && (
+          <Span color="fg.muted">({count})</Span>
+        )}
+      </Text>
+      <Segmented
+        label={`${label}${count !== undefined ? ` (${count})` : ''}`}
+        value={value}
+        options={TRI_STATES.map((o) => ({ value: o, label: t(`filters.${o}`) }))}
+        onChange={onChange}
+      />
+    </Flex>
+  );
+}
+
+function Count({ children }: { children: ReactNode }) {
+  return (
+    <Span opacity={0.7} fontSize="0.85em">
+      {children}
+    </Span>
   );
 }
 
@@ -87,148 +98,152 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
   const statusChecked = (s: number) => statusAll || filters.status.includes(s);
   const sameSet = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x) => b.includes(x));
 
+  const statusButtons: Array<{ label: string; status: readonly Status[] }> = [
+    { label: t('filters.missing'), status: STATUS_PRESETS.missing },
+    { label: t('filters.caught'), status: STATUS_PRESETS.caught },
+    { label: t('filters.allStatus'), status: [] },
+  ];
+
   return (
-    <aside className="panel" id="filters" aria-label={t('filters.title')}>
-      <div className="panel-head">
-        <h2>
-          {t('filters.title')} {active > 0 && <span className="badge">{active}</span>}
-        </h2>
-        <button
-          type="button"
-          className="btn"
+    <Box
+      as="aside"
+      id="filters"
+      aria-label={t('filters.title')}
+      flex="none"
+      width={{ base: 'full', lg: '320px' }}
+      position={{ base: 'static', lg: 'sticky' }}
+      top="72px"
+      maxH={{ lg: 'calc(100vh - 84px)' }}
+      overflow="auto"
+      p="3"
+      bg="bg.panel"
+      borderWidth="1px"
+      borderRadius="panel"
+    >
+      <Flex align="center" justify="space-between" gap="2" mb="2">
+        <Heading as="h2" size="md">
+          {t('filters.title')}{' '}
+          {active > 0 && (
+            <Badge bg="gold" color="black" borderRadius="full">
+              {active}
+            </Badge>
+          )}
+        </Heading>
+        <Button
+          size="xs"
+          variant="outline"
           onClick={() => setFilters({ ...DEFAULT_FILTERS, sort: filters.sort }, 'push')}
           disabled={!active}
         >
           {t('filters.reset')}
-        </button>
-      </div>
+        </Button>
+      </Flex>
 
-      <div className="stack">
-        <label className="visually-hidden" htmlFor="filter-q">
-          {t('filters.search')}
-        </label>
-        <input
-          id="filter-q"
+      <Stack gap="2">
+        <Input
           type="search"
+          size="sm"
+          aria-label={t('filters.search')}
           placeholder={t('filters.search')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           maxLength={100}
           autoComplete="off"
         />
-        <label className="row">
-          <span>{t('filters.sort')}</span>
-          <select
-            value={filters.sort}
-            onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value as Sort }), 'push')}
-          >
-            <option value="family">{t('sort.family')}</option>
-            <option value="dex">{t('sort.dex')}</option>
-            <option value="debut">{t('sort.debut')}</option>
-          </select>
-        </label>
-      </div>
+        <Field.Root orientation="horizontal">
+          <Field.Label flex="none">{t('filters.sort')}</Field.Label>
+          <NativeSelect.Root size="sm">
+            <NativeSelect.Field
+              value={filters.sort}
+              onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value as Sort }), 'push')}
+            >
+              <option value="family">{t('sort.family')}</option>
+              <option value="dex">{t('sort.dex')}</option>
+              <option value="debut">{t('sort.debut')}</option>
+            </NativeSelect.Field>
+            <NativeSelect.Indicator />
+          </NativeSelect.Root>
+        </Field.Root>
+      </Stack>
 
-      <fieldset>
-        <legend>{t('filters.status')}</legend>
-        <div className="chips">
+      <Section title={t('filters.status')}>
+        <Flex wrap="wrap" gap="1">
           {STATUSES.map((s) => (
-            <label className="chip" key={s}>
-              <input
-                type="checkbox"
-                checked={statusChecked(s)}
-                onChange={() => {
-                  const base = statusAll ? [...STATUSES] : filters.status;
-                  const next = toggle<number>(base, s);
-                  setFilters((f) => ({ ...f, status: next.length === STATUSES.length ? [] : next }), 'push');
-                }}
-              />
-              <span>
-                <span aria-hidden="true">{STATUS_SYMBOLS[s]}</span> {t(`status.${s}`)} <span className="n">{statusCounts[s]}</span>
-              </span>
-            </label>
+            <Chip
+              key={s}
+              checked={statusChecked(s)}
+              onChange={() => {
+                const base = statusAll ? [...STATUSES] : filters.status;
+                const next = toggle<number>(base, s);
+                setFilters((f) => ({ ...f, status: next.length === STATUSES.length ? [] : next }), 'push');
+              }}
+            >
+              <span aria-hidden="true">{STATUS_SYMBOLS[s]}</span> {t(`status.${s}`)} <Count>{statusCounts[s]}</Count>
+            </Chip>
           ))}
-        </div>
-        <div className="row" style={{ marginTop: 6 }}>
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={sameSet(filters.status, STATUS_PRESETS.missing)}
-            onClick={() => setFilters((f) => ({ ...f, status: [...STATUS_PRESETS.missing] }), 'push')}
-          >
-            {t('filters.missing')}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={sameSet(filters.status, STATUS_PRESETS.caught)}
-            onClick={() => setFilters((f) => ({ ...f, status: [...STATUS_PRESETS.caught] }), 'push')}
-          >
-            {t('filters.caught')}
-          </button>
-          <button
-            type="button"
-            className="btn"
-            aria-pressed={statusAll}
-            onClick={() => setFilters((f) => ({ ...f, status: [] }), 'push')}
-          >
-            {t('filters.allStatus')}
-          </button>
-        </div>
-      </fieldset>
+        </Flex>
+        <Flex wrap="wrap" gap="1.5">
+          {statusButtons.map((b) => {
+            const pressed = b.status.length ? sameSet(filters.status, b.status) : statusAll;
+            return (
+              <Button
+                key={b.label}
+                size="xs"
+                variant={pressed ? 'subtle' : 'outline'}
+                aria-pressed={pressed}
+                onClick={() => setFilters((f) => ({ ...f, status: [...b.status] }), 'push')}
+              >
+                {b.label}
+              </Button>
+            );
+          })}
+        </Flex>
+      </Section>
 
-      <fieldset>
-        <legend>{t('filters.categories')}</legend>
-        <p className="hint">{t('filters.hint')}</p>
+      <Section title={t('filters.categories')}>
+        <Text fontSize="xs" color="fg.muted">
+          {t('filters.hint')}
+        </Text>
         {MAIN_CATEGORIES.map((c) => (
           <TriStateRow key={c} category={c} value={triStateOf(filters, c)} count={facets?.cat[c]} onChange={(v) => setCat(c, v)} />
         ))}
-      </fieldset>
+      </Section>
 
-      <fieldset>
-        <legend>{t('filters.regions')}</legend>
+      <Section title={t('filters.regions')}>
         {REGION_CATEGORIES.map((c) => (
           <TriStateRow key={c} category={c} value={triStateOf(filters, c)} count={facets?.cat[c]} onChange={(v) => setCat(c, v)} />
         ))}
-      </fieldset>
+      </Section>
 
-      <fieldset>
-        <legend>{t('filters.gen')}</legend>
-        <div className="chips">
+      <Section title={t('filters.gen')}>
+        <Flex wrap="wrap" gap="1">
           {GENS.map((g) => (
-            <label className="chip" key={g}>
-              <input
-                type="checkbox"
-                checked={filters.gen.includes(g)}
-                onChange={() => setFilters((f) => ({ ...f, gen: toggle(f.gen, g) }), 'push')}
-              />
-              <span>
-                {g} <span className="n">{facets?.gen[g] ?? ''}</span>
-              </span>
-            </label>
+            <Chip
+              key={g}
+              checked={filters.gen.includes(g)}
+              onChange={() => setFilters((f) => ({ ...f, gen: toggle(f.gen, g) }), 'push')}
+            >
+              {g} <Count>{facets?.gen[g] ?? ''}</Count>
+            </Chip>
           ))}
-        </div>
-      </fieldset>
+        </Flex>
+      </Section>
 
-      <fieldset>
-        <legend>{t('filters.type')}</legend>
-        <div className="chips">
+      <Section title={t('filters.type')}>
+        <Flex wrap="wrap" gap="1">
           {TYPES.map((ty) => (
-            <label className="chip" key={ty}>
-              <input
-                type="checkbox"
-                checked={filters.type.includes(ty)}
-                onChange={() => setFilters((f) => ({ ...f, type: toggle(f.type, ty) }), 'push')}
-              />
-              <span className={`type type-${ty}`}>
-                {ty} <span className="n">{facets?.type[ty] ?? ''}</span>
-              </span>
-            </label>
+            <Chip
+              key={ty}
+              checked={filters.type.includes(ty)}
+              onChange={() => setFilters((f) => ({ ...f, type: toggle(f.type, ty) }), 'push')}
+            >
+              {ty} <Count>{facets?.type[ty] ?? ''}</Count>
+            </Chip>
           ))}
-        </div>
-      </fieldset>
+        </Flex>
+      </Section>
 
       {presets}
-    </aside>
+    </Box>
   );
 }

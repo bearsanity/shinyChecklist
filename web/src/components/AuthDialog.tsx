@@ -1,15 +1,17 @@
+import { Alert, Button, Field, Input, Stack } from '@chakra-ui/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ApiError, api } from '../api';
 import { ME_KEY } from '../hooks/useMe';
 import { STATUS_KEY } from '../hooks/useStatuses';
 import { useT } from '../i18n';
 import { countLocal, useLocalStatus } from '../state/localStatus';
+import { CheckRow } from './controls';
+import { Dialog } from './Dialog';
 
 export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
   const qc = useQueryClient();
-  const ref = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,13 +21,6 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
   const importedAt = useLocalStatus((s) => s.importedAt);
   const localCount = importedAt ? 0 : countLocal(localStatuses);
   const [importLocal, setImportLocal] = useState(true);
-
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -58,55 +53,49 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
 
   const title = mode === 'login' ? t('auth.signIn') : t('auth.register');
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="auth-title">
-      <form onSubmit={submit} className="stack">
-        <h2 id="auth-title">{title}</h2>
-        <label className="stack" style={{ display: 'block' }}>
-          <span>{t('auth.email')}</span>
-          <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label className="stack" style={{ display: 'block' }}>
-          <span>{t('auth.password')}</span>
-          <input
+    <Dialog open={open} onClose={onClose} title={title}>
+      <Stack as="form" gap="4" onSubmit={submit}>
+        <Field.Root required>
+          <Field.Label>{t('auth.email')}</Field.Label>
+          <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field.Root>
+        <Field.Root required>
+          <Field.Label>{t('auth.password')}</Field.Label>
+          <Input
             type="password"
-            required
             minLength={8}
             maxLength={200}
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-        </label>
+        </Field.Root>
         {mode === 'register' && localCount > 0 && (
-          <label className="check">
-            <input type="checkbox" checked={importLocal} onChange={(e) => setImportLocal(e.target.checked)} />
+          <CheckRow checked={importLocal} onChange={setImportLocal}>
             {t('auth.import', { n: localCount })}
-          </label>
+          </CheckRow>
         )}
         {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
+          <Alert.Root status="error" role="alert" size="sm">
+            <Alert.Indicator />
+            <Alert.Title>{error}</Alert.Title>
+          </Alert.Root>
         )}
-        <div className="row">
-          <button type="submit" className="btn primary" disabled={busy}>
-            {title}
-          </button>
-          <button type="button" className="btn" onClick={onClose}>
-            {t('close')}
-          </button>
-        </div>
-        <button
-          type="button"
-          className="btn link"
+        <Button type="submit" loading={busy}>
+          {title}
+        </Button>
+        <Button
+          variant="plain"
+          size="sm"
+          color="colorPalette.fg"
           onClick={() => {
             setMode(mode === 'login' ? 'register' : 'login');
             setError(null);
           }}
         >
           {mode === 'login' ? t('auth.needAccount') : t('auth.haveAccount')}
-        </button>
-      </form>
-    </dialog>
+        </Button>
+      </Stack>
+    </Dialog>
   );
 }

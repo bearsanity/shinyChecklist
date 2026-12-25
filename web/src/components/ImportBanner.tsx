@@ -1,10 +1,11 @@
+import { Alert, Button } from '@chakra-ui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api';
 import { STATUS_KEY } from '../hooks/useStatuses';
 import { useT } from '../i18n';
 import { countLocal, useLocalStatus } from '../state/localStatus';
-import { useToast } from '../state/toast';
+import { showError } from './Toast';
 
 /** Shown to a signed-in user whose browser still holds an anonymous collection that was never imported. */
 export function ImportBanner() {
@@ -14,7 +15,6 @@ export function ImportBanner() {
   const importedAt = useLocalStatus((s) => s.importedAt);
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const toast = useToast((s) => s.show);
   const n = countLocal(statuses);
   if (!n || importedAt || dismissed) return null;
 
@@ -28,21 +28,22 @@ export function ImportBanner() {
       // reset, not invalidate: tiles stay locked until the merged collection is loaded
       await qc.resetQueries({ queryKey: STATUS_KEY });
     } catch {
-      toast('auth.error.generic');
+      showError('auth.error.generic');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="banner" role="region" aria-label={t('auth.importNow')}>
-      <span>{t('auth.importBanner', { n })}</span>
-      <button type="button" className="btn primary" onClick={doImport} disabled={busy}>
+    <Alert.Root status="info" role="region" aria-label={t('auth.importNow')} mb="3" alignItems="center" flexWrap="wrap">
+      <Alert.Indicator />
+      <Alert.Title flex="1">{t('auth.importBanner', { n })}</Alert.Title>
+      <Button size="xs" onClick={doImport} loading={busy}>
         {t('auth.importNow')}
-      </button>
-      <button type="button" className="btn" onClick={() => setDismissed(true)}>
+      </Button>
+      <Button size="xs" variant="outline" onClick={() => setDismissed(true)}>
         {t('auth.dismiss')}
-      </button>
-    </div>
+      </Button>
+    </Alert.Root>
   );
 }

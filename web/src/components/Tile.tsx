@@ -1,7 +1,9 @@
+import { chakra } from '@chakra-ui/react';
 import { memo, useState, type KeyboardEvent } from 'react';
 import { STATUS_SYMBOLS, nextStatus, shinyImageUrl, statusForKey, type ShinyItem, type Status } from '@shiny/shared';
 import type { TFunc } from '../i18n';
 import { parseTileStyle } from '../lib/tileStyle';
+import { tileStyles } from '../theme';
 
 export function displayName(item: ShinyItem): string {
   return item.names.en || `#${item.dex}`;
@@ -35,19 +37,20 @@ export const Tile = memo(function Tile({ item, status, showName, showSuffix, dis
   };
 
   return (
-    <button
+    <chakra.button
       type="button"
-      className={`tile status-${status}`}
+      css={tileStyles[status]}
       data-pid={item.pid}
+      data-status={status}
       disabled={disabled}
       aria-label={label}
       title={`#${item.dex} ${name}${suffix ? ` · ${suffix}` : ''}${item.debut ? `\n@${item.debut}` : ''}`}
       onClick={() => onChange(item.pid, nextStatus(status))}
       onKeyDown={onKeyDown}
     >
-      <span className="tile-img" style={parseTileStyle(item.style)} aria-hidden="true">
+      <span data-part="image" style={parseTileStyle(item.style)} aria-hidden="true">
         {broken ? (
-          <span className="tile-broken">{item.pid}</span>
+          <span data-part="fallback">{item.pid}</span>
         ) : (
           <img
             src={shinyImageUrl(item.pid, item.src)}
@@ -60,18 +63,18 @@ export const Tile = memo(function Tile({ item, status, showName, showSuffix, dis
           />
         )}
       </span>
-      <span className="tile-caption" aria-hidden="true">
-        {showName && <span className="tile-name">{name}</span>}
-        {showSuffix && item.suffix && <span className="tile-suffix">{item.suffix}</span>}
+      <span data-part="caption" aria-hidden="true">
+        {showName && <span data-part="name">{name}</span>}
+        {showSuffix && item.suffix && <span data-part="suffix">{item.suffix}</span>}
       </span>
-      <span className="tile-dex" aria-hidden="true">
+      <span data-part="dex" aria-hidden="true">
         #{item.dex}
       </span>
       {status > 0 && (
-        <span className="tile-badge" aria-hidden="true">
+        <span data-part="badge" aria-hidden="true">
           {STATUS_SYMBOLS[status]}
         </span>
       )}
-    </button>
+    </chakra.button>
   );
 });

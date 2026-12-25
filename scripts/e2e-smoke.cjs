@@ -10,20 +10,21 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(10000);
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(base + '/');
-  await page.waitForSelector('.tile');
-  const t1 = page.locator('.tile[data-pid="pm1"]');
+  await page.waitForSelector('[data-pid]');
+  const t1 = page.locator('[data-pid="pm1"]');
   await t1.click();                                  // none -> caught (2)
-  assert((await t1.getAttribute('class')).includes('status-2'), 'click sets caught');
-  await page.locator('.tile[data-pid="pm4"]').focus();
+  assert(await t1.getAttribute('data-status') === '2', 'click sets caught');
+  await page.locator('[data-pid="pm4"]').focus();
   await page.keyboard.press('Enter');                // -> caught
   await page.keyboard.press('2');                    // -> lucky (3)
-  assert((await page.locator('.tile[data-pid="pm4"]').getAttribute('class')).includes('status-3'), 'keyboard Enter + digit');
-  assert((await page.locator('.tile[data-pid="pm4"]').getAttribute('aria-label')).includes('lucky'), 'aria label has status');
-  const pm4 = page.locator('.tile[data-pid="pm4"]');
-  const cls = async () => /status-(\d)/.exec(await pm4.getAttribute('class'))[1];
+  assert(await page.locator('[data-pid="pm4"]').getAttribute('data-status') === '3', 'keyboard Enter + digit');
+  assert((await page.locator('[data-pid="pm4"]').getAttribute('aria-label')).includes('lucky'), 'aria label has status');
+  const pm4 = page.locator('[data-pid="pm4"]');
+  const cls = async () => pm4.getAttribute('data-status');
   const seen = [];
   await page.keyboard.press('3'); seen.push(await cls());   // not a shortcut any more
   await page.keyboard.press('0'); seen.push(await cls());
@@ -33,28 +34,28 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   assert(seen.join() === '3,0,2,3,0,2,3', 'click cycle and keys 0-2: ' + seen);
   const ls = await page.evaluate(() => JSON.parse(localStorage.getItem('shiny.status')).state.statuses);
   assert(ls.pm1 === 2 && ls.pm4 === 3, 'anonymous statuses in localStorage');
-  const stats = (await page.locator('.stats').innerText()).replace(/\s+/g, ' ');
+  const stats = (await page.locator('dl').innerText()).replace(/\s+/g, ' ');
   assert(/Caught 2\/1426 0\.1%/.test(stats) && /Lucky 1\/1426 0\.1%/.test(stats), 'header counts lucky as caught too');
   assert((await page.title()).endsWith('2/1426'), 'title shows the caught count');
 
   // filter via panel: hide costumes
-  await page.getByRole('radiogroup', { name: /^Costumes/ }).getByRole('radio', { name: 'Hide' }).check();
+  await page.getByRole('radiogroup', { name: /^Costumes/ }).getByText('Hide', { exact: true }).click();
   await page.waitForFunction(() => location.search.includes('costume=hide'));
-  await page.waitForFunction(() => !document.querySelector('.tile[data-pid="pm1.fFALL_2019"]'));
+  await page.waitForFunction(() => !document.querySelector('[data-pid="pm1.fFALL_2019"]'));
   assert(true, 'costume=hide written to URL and applied');
   // missing only
   await page.getByRole('button', { name: 'Missing only' }).click();
-  await page.waitForFunction(() => !document.querySelector('.tile[data-pid="pm1"]'));
+  await page.waitForFunction(() => !document.querySelector('[data-pid="pm1"]'));
   assert((await page.evaluate(() => location.search)).endsWith('status=0'), 'missing only hides caught');
   await page.getByRole('button', { name: 'All', exact: true }).click();
 
   // links made by older versions still open
   await page.goto(base + '/?primal=only&status=0,1&from=2020-01-01&future=1');
-  await page.waitForSelector('.tile[data-pid="pm382.fPRIMAL"]');
+  await page.waitForSelector('[data-pid="pm382.fPRIMAL"]');
   assert(await page.getByRole('radiogroup', { name: /^Mega/ }).getByRole('radio', { name: 'Only' }).isChecked(), 'old primal link opens as mega');
   assert(await page.getByRole('button', { name: 'Missing only' }).getAttribute('aria-pressed') === 'true', 'old status=0,1 opens as missing only');
   await page.goto(base + '/?costume=hide');
-  await page.waitForSelector('.tile');
+  await page.waitForSelector('[data-pid]');
 
   // register with import
   const email = `e2e${Date.now()}@example.com`;
@@ -69,9 +70,9 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   assert(server.statuses.pm1 === 2 && server.statuses.pm4 === 3, 'local statuses imported on sign-up');
 
   // signed-in click is optimistic and synced
-  const t7 = page.locator('.tile[data-pid="pm7"]');
+  const t7 = page.locator('[data-pid="pm7"]');
   await t7.click();
-  await page.waitForSelector('.tile[data-pid="pm7"].status-2', { timeout: 250 });
+  await page.waitForSelector('[data-pid="pm7"][data-status="2"]', { timeout: 250 });
   assert(true, 'optimistic update (<250ms, before the batched PUT)');
   await page.waitForTimeout(800);
   const server2 = await page.evaluate(() => fetch('/api/me/status').then(r => r.json()));
@@ -82,7 +83,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await page.goto('about:blank');
   await page.waitForTimeout(500);
   await page.goto(base + '/');
-  await page.waitForSelector('.tile:not(:disabled)');
+  await page.waitForSelector('[data-pid]:not(:disabled)');
   const afterLeave = (await page.evaluate(() => fetch('/api/me/status').then(r => r.json()))).statuses.pm7;
   assert(afterLeave === 3, 'click right before leaving is saved');
 
@@ -93,7 +94,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await page.route('**/api/me/status', route => failStatus ? route.fulfill({ status: 500, json: { error: 'x' } }) : slow(route));
   const before = await page.evaluate(() => localStorage.getItem('shiny.status'));
   await page.goto(base + '/?costume=hide');
-  await page.waitForSelector('.tile[data-pid="pm7"]:disabled');
+  await page.waitForSelector('[data-pid="pm7"]:disabled');
   await t7.click({ force: true });
   await t7.dispatchEvent('keydown', { key: '1' });
   const alert = page.getByRole('alert').filter({ hasText: 'Could not load your collection' });
@@ -101,9 +102,9 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   assert(await t7.isDisabled(), 'tiles stay locked when the collection fails to load');
   failStatus = false;
   await alert.getByRole('button', { name: 'Retry' }).click();
-  await page.waitForSelector('.tile[data-pid="pm7"]:disabled');
+  await page.waitForSelector('[data-pid="pm7"]:disabled');
   await t7.click({ force: true });
-  await page.waitForSelector('.tile[data-pid="pm7"].status-3:not(:disabled)');
+  await page.waitForSelector('[data-pid="pm7"][data-status="3"]:not(:disabled)');
   await page.waitForTimeout(600);
   const kept = await page.evaluate(() => fetch('/api/me/status').then(r => r.json()));
   assert(kept.statuses.pm7 === 3 && kept.statuses.pm1 === 2, 'clicks while loading change nothing on the server');
@@ -122,7 +123,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   assert(true, 'preset applies');
 
   // reload keeps server state; cookie flags
-  await page.reload(); await page.waitForSelector('.tile[data-pid="pm7"].status-3');
+  await page.reload(); await page.waitForSelector('[data-pid="pm7"][data-status="3"]');
   assert(true, 'status persists after reload');
   const cookies = await ctx.cookies();
   assert(cookies.find(c => c.name === 'sid')?.httpOnly, 'session cookie is httpOnly');

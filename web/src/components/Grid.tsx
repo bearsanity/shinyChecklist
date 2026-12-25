@@ -1,3 +1,4 @@
+import { Box, Flex, Heading, Span } from '@chakra-ui/react';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toStatus, type ShinyGroup, type Sort } from '@shiny/shared';
@@ -71,33 +72,43 @@ export function Grid({ groups, sort, statuses, disabled, onChange }: GridProps) 
   }, [virtualizer, tileRowH, rows]);
 
   return (
-    <div
-      ref={ref}
-      id="grid"
-      className="grid"
-      style={{ '--tile': `${tile}px`, '--gap': `${GAP}px`, '--pad': `${PAD}px`, '--group-gap': `${GROUP_GAP}px` } as React.CSSProperties}
-    >
-      <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+    <Box ref={ref} id="grid" width="full" style={{ '--tile': `${tile}px` } as React.CSSProperties}>
+      <Box position="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((v) => {
           const row = rows[v.index];
           if (!row) return null;
+          const isHeader = row.kind === 'header';
           return (
-            <div
+            <Flex
               key={v.key}
-              className={row.kind === 'header' ? 'grid-header-row' : 'grid-row'}
-              style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: v.size, transform: `translateY(${v.start - virtualizer.options.scrollMargin}px)` }}
+              position="absolute"
+              top="0"
+              left="0"
+              width="full"
+              align={isHeader ? 'flex-end' : 'flex-start'}
+              gap={`${GROUP_GAP}px`}
+              // per-row values stay inline so scrolling does not generate new classes
+              style={{ height: v.size, transform: `translateY(${v.start - virtualizer.options.scrollMargin}px)` }}
             >
               {row.kind === 'header' ? (
-                <h2 className="grid-header">
-                  {headerLabel(row.key, row.label)} <span className="muted">({row.count})</span>
-                </h2>
+                <Heading as="h2" size="sm" mb="1.5">
+                  {headerLabel(row.key, row.label)}{' '}
+                  <Span color="fg.muted" fontWeight="normal">
+                    ({row.count})
+                  </Span>
+                </Heading>
               ) : (
                 row.segments.map((seg) => (
-                  <div
+                  <Flex
                     key={seg.key}
-                    className={`group${seg.continued ? ' continued' : ''}`}
                     role="group"
                     aria-label={seg.label}
+                    gap={`${GAP}px`}
+                    p={`${PAD}px`}
+                    bg="bg.panel"
+                    borderRadius="12px"
+                    borderLeftRadius={seg.continued ? '2px' : undefined}
+                    boxShadow="0 0 0 1px {colors.border}"
                   >
                     {seg.items.map((item) => (
                       <Tile
@@ -111,13 +122,13 @@ export function Grid({ groups, sort, statuses, disabled, onChange }: GridProps) 
                         t={t}
                       />
                     ))}
-                  </div>
+                  </Flex>
                 ))
               )}
-            </div>
+            </Flex>
           );
         })}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

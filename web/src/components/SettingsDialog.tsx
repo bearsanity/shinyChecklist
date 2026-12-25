@@ -1,44 +1,56 @@
+import { Box, Slider, Stack, Text } from '@chakra-ui/react';
 import { useT } from '../i18n';
 import { useSettings, type Theme } from '../state/settings';
+import { CheckRow, Segmented } from './controls';
 import { Dialog } from './Dialog';
+
+const THEMES: Theme[] = ['system', 'light', 'dark'];
 
 export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
   const s = useSettings();
   return (
     <Dialog open={open} onClose={onClose} title={t('settings.title')}>
-      <div className="stack">
-        <label className="row">
-          <span>
-            {t('settings.tileSize')} <span className="muted">{s.tileSize}px</span>
-          </span>
-          <input
-            type="range"
-            min={64}
-            max={144}
-            step={8}
-            value={s.tileSize}
-            onChange={(e) => s.set({ tileSize: Number(e.target.value) })}
-          />
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={s.showName} onChange={(e) => s.set({ showName: e.target.checked })} />
+      <Stack gap="4">
+        <Slider.Root
+          size="sm"
+          min={64}
+          max={144}
+          step={8}
+          value={[s.tileSize]}
+          onValueChange={(e) => s.set({ tileSize: e.value[0] })}
+        >
+          <Slider.Label>
+            {t('settings.tileSize')}{' '}
+            <Text as="span" color="fg.muted" fontWeight="normal">
+              {s.tileSize}px
+            </Text>
+          </Slider.Label>
+          <Slider.Control>
+            <Slider.Track>
+              <Slider.Range />
+            </Slider.Track>
+            <Slider.Thumbs />
+          </Slider.Control>
+        </Slider.Root>
+        <CheckRow checked={s.showName} onChange={(showName) => s.set({ showName })}>
           {t('settings.showName')}
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={s.showSuffix} onChange={(e) => s.set({ showSuffix: e.target.checked })} />
+        </CheckRow>
+        <CheckRow checked={s.showSuffix} onChange={(showSuffix) => s.set({ showSuffix })}>
           {t('settings.showSuffix')}
-        </label>
-        <fieldset className="row" style={{ border: 'none', padding: 0, margin: 0 }}>
-          <legend>{t('settings.theme')}</legend>
-          {(['system', 'light', 'dark'] as Theme[]).map((th) => (
-            <label className="check" key={th}>
-              <input type="radio" name="theme" checked={s.theme === th} onChange={() => s.set({ theme: th })} />
-              {t(`settings.theme.${th}` as 'settings.theme.system')}
-            </label>
-          ))}
-        </fieldset>
-      </div>
+        </CheckRow>
+        <Box>
+          <Text fontSize="sm" fontWeight="medium" mb="1">
+            {t('settings.theme')}
+          </Text>
+          <Segmented
+            label={t('settings.theme')}
+            value={s.theme}
+            options={THEMES.map((value) => ({ value, label: t(`settings.theme.${value}`) }))}
+            onChange={(theme) => s.set({ theme })}
+          />
+        </Box>
+      </Stack>
     </Dialog>
   );
 }
