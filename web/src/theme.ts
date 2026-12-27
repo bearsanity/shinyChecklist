@@ -45,7 +45,8 @@ const config = defineConfig({
         header: { from: color('#1d2433', '#0b0d12'), to: color('#3d2f5c', '#2a2040') },
         tile: {
           none: color('#e3e6ee', '#262b37'),
-          caught: color('#f0c93a', '#8f7410'),
+          caught: color('#7fce8b', '#2f7a43'),
+          lucky: color('#f0c93a', '#8f7410'),
           stripe: color('#ffffff66', '#ffffff22'),
         },
       },
@@ -139,7 +140,7 @@ const tile = system.cva({
       none: { bg: 'tile.none', '& img': { filter: 'grayscale(0.7)', opacity: 0.55 } },
       caught: { bg: 'tile.caught' },
       lucky: {
-        bg: 'tile.caught',
+        bg: 'tile.lucky',
         backgroundImage: 'repeating-linear-gradient(135deg, transparent 0 8px, {colors.tile.stripe} 8px 10px)',
       },
     },
