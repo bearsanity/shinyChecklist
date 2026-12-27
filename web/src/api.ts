@@ -1,4 +1,4 @@
-import type { FilterPreset, MeResponse, ShiniesResponse, StatusMapResponse } from '@shiny/shared';
+import type { Checklist, StatusItem, FilterPreset, MeResponse, ShiniesResponse, StatusMapResponse } from '@shiny/shared';
 
 export class ApiError extends Error {
   constructor(
@@ -40,21 +40,22 @@ export const api = {
   me: () => request<MeResponse>('GET', '/api/auth/me'),
   login: (email: string, password: string) =>
     request<{ user: { id: number; email: string } }>('POST', '/api/auth/login', { email, password }),
-  register: (email: string, password: string, statuses?: Record<string, number>) =>
+  register: (email: string, password: string, items?: StatusItem[]) =>
     request<{ user: { id: number; email: string }; imported: number }>('POST', '/api/auth/register', {
       email,
       password,
-      statuses,
+      items,
     }),
   logout: () => request<{ ok: true }>('POST', '/api/auth/logout', {}),
-  statuses: () => request<StatusMapResponse>('GET', '/api/me/status'),
-  putStatuses: (items: Array<{ pid: string; status: number }>, merge: 'overwrite' | 'max' = 'overwrite') =>
+  statuses: (checklist: Checklist) =>
+    request<StatusMapResponse>('GET', `/api/me/status?checklist=${checklist}`),
+  putStatuses: (items: StatusItem[], merge: 'overwrite' | 'max' = 'overwrite') =>
     request<{ updated: number; unknown: string[] }>('PUT', '/api/me/status', { items, merge }),
   /**
    * Click sync. keepalive lets the request finish after the tab closes; the browser caps such bodies at
    * 64 KiB, so bulk imports must use putStatuses.
    */
-  syncStatuses: (items: Array<{ pid: string; status: number }>) =>
+  syncStatuses: (items: StatusItem[]) =>
     request<{ updated: number; unknown: string[] }>('PUT', '/api/me/status', { items }, { keepalive: true }),
   presets: () => request<{ presets: FilterPreset[] }>('GET', '/api/me/filters'),
   putPresets: (presets: FilterPreset[]) => request<{ presets: FilterPreset[] }>('PUT', '/api/me/filters', { presets }),

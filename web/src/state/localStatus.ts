@@ -1,43 +1,56 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { toStatus } from '@shiny/shared';
+import { CHECKLISTS, toStatus, type Checklist, type StatusItem } from '@shiny/shared';
 
-/** Anonymous collection: { pid: status } in localStorage. Imported into an account on sign-up. */
+/** { pid: status } for each checklist */
+export type Checklists = Record<Checklist, Record<string, number>>;
+
+/** Anonymous collection in localStorage. Imported into an account on sign-up. */
 interface LocalStatusState {
-  statuses: Record<string, number>;
+  checklists: Checklists;
   /** set once the local collection was imported into an account, so we stop offering it */
   importedAt: string | null;
-  setStatus: (pid: string, status: number) => void;
+  setStatus: (checklist: Checklist, pid: string, status: number) => void;
   markImported: () => void;
+}
+
+export function withStatus(all: Checklists, checklist: Checklist, pid: string, status: number): Checklists {
+  const next = { ...all[checklist] };
+  if (status > 0) next[pid] = status;
+  else delete next[pid];
+  return { ...all, [checklist]: next };
 }
 
 export const useLocalStatus = create<LocalStatusState>()(
   persist(
     (set) => ({
-      statuses: {},
+      checklists: { normal: {}, xxs: {}, xxl: {} },
       importedAt: null,
-      setStatus: (pid, status) =>
-        set((s) => {
-          const next = { ...s.statuses };
-          if (status > 0) next[pid] = status;
-          else delete next[pid];
-          return { statuses: next, importedAt: null };
-        }),
+      setStatus: (checklist, pid, status) =>
+        set((s) => ({ checklists: withStatus(s.checklists, checklist, pid, status), importedAt: null })),
       markImported: () => set({ importedAt: new Date().toISOString() }),
     }),
     {
       name: 'shiny.status',
-      version: 2,
-      // v1 also had status 1 ("met"), which is now the same as none
+      version: 3,
+      // v1 and v2 had a single list in `statuses`, now the normal one; v1 also had status 1 ("met"), now none
       migrate: (persisted) => {
-        const old = (persisted ?? {}) as Partial<LocalStatusState>;
-        const statuses = Object.fromEntries(Object.entries(old.statuses ?? {}).filter(([, v]) => toStatus(v) > 0));
-        return { ...old, statuses } as LocalStatusState;
+        const { statuses = {}, importedAt = null } = (persisted ?? {}) as {
+          statuses?: Record<string, number>;
+          importedAt?: string | null;
+        };
+        const normal = Object.fromEntries(Object.entries(statuses).filter(([, v]) => toStatus(v) > 0));
+        return { checklists: { normal, xxs: {}, xxl: {} }, importedAt } as unknown as LocalStatusState;
       },
     },
   ),
 );
 
-export function countLocal(statuses: Record<string, number>): number {
-  return Object.values(statuses).filter((v) => v > 0).length;
+/** Everything saved in this browser, across all checklists, ready to send to the API. */
+export function localItems(all: Checklists): StatusItem[] {
+  return CHECKLISTS.flatMap((checklist) =>
+    Object.entries(all[checklist])
+      .filter(([, status]) => status > 0)
+      .map(([pid, status]) => ({ checklist, pid, status })),
+  );
 }

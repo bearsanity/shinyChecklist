@@ -39,9 +39,10 @@ export function App() {
   const [filters, setFilters] = useFilters();
   const [showFilters, setShowFilters] = useState(() => window.innerWidth > 960);
   const [dialog, setDialog] = useState<'settings' | 'share' | null>(null);
+  const checklist = useSettings((s) => s.checklist);
   const activeFilters = countActiveFilters(filters);
   const shinies = useShinies(filters);
-  const { statuses, setStatus, signedIn, state, retry } = useStatuses();
+  const { statuses, setStatus, signedIn, state, retry } = useStatuses(checklist);
   const ready = state === 'ready';
 
   const groups = shinies.data?.groups;
@@ -132,7 +133,7 @@ export function App() {
       </Flex>
       {/* Dialogs and messages */}
       <SettingsDialog open={dialog === 'settings'} onClose={() => setDialog(null)} />
-      <ShareDialog open={dialog === 'share'} onClose={() => setDialog(null)} items={visibleItems} statuses={statuses} />
+      <ShareDialog open={dialog === 'share'} onClose={() => setDialog(null)} items={visibleItems} statuses={statuses} checklist={checklist} />
       <Toast />
     </>
   );

@@ -69,7 +69,8 @@ d('API (integration)', () => {
   it('migration turns "met" into none and keeps caught and lucky', async () => {
     const saved = async () =>
       (await pool.query('SELECT status FROM user_shiny_status ORDER BY status')).rows.map((x) => x.status);
-    await migrate('down', url); // undoes only the latest migration, retire_met_status
+    await migrate('down', url); // checklists
+    await migrate('down', url); // retire_met_status
     await pool.query(`WITH u AS (INSERT INTO users (email, password_hash) VALUES ('m@example.com', 'x') RETURNING id)
       INSERT INTO user_shiny_status (user_id, shiny_id, status)
       SELECT u.id, s.id, v.status FROM u, (VALUES ('pm1', 1), ('pm4', 1), ('pm7', 2), ('pm25', 2), ('pm133', 3)) v(pid, status)
@@ -77,6 +78,8 @@ d('API (integration)', () => {
     expect(await saved()).toEqual([1, 1, 2, 2, 3]);
     await migrate('up', url);
     expect(await saved()).toEqual([2, 2, 3]);
+    const lists = await pool.query('SELECT DISTINCT checklist FROM user_shiny_status');
+    expect(lists.rows).toEqual([{ checklist: 'normal' }]);
     await expect(pool.query('UPDATE user_shiny_status SET status = 1')).rejects.toThrow(/check constraint/);
     await pool.query("DELETE FROM users WHERE email = 'm@example.com'");
   });
@@ -225,7 +228,7 @@ d('API (integration)', () => {
       const a = agent();
       const reg = await a
         .post('/api/auth/register')
-        .send({ email: 'Ash@Example.com', password: 'pikachu123', statuses: { pm25: 2, pm1: 3, pm99999: 3 } })
+        .send({ email: 'Ash@Example.com', password: 'pikachu123', items: [{ pid: 'pm25', status: 2 }, { pid: 'pm1', status: 3 }, { pid: 'pm99999', status: 3 }] })
         .expect(201);
       expect(reg.body.user.email).toBe('ash@example.com');
       expect(reg.body.imported).toBe(2);
@@ -258,8 +261,39 @@ d('API (integration)', () => {
       expect((await a.get('/api/me/status')).body.statuses).toEqual({ pm4: 2, pm25: 3 });
       await agent()
         .post('/api/auth/register')
-        .send({ email: 'met@example.com', password: 'pikachu123', statuses: { pm25: 1 } })
+        .send({ email: 'met@example.com', password: 'pikachu123', items: [{ pid: 'pm25', status: 1 }] })
         .expect(400);
+    });
+
+    it('keeps the normal, XXS and XXL checklists apart', async () => {
+      const a = agent();
+      const list = async (qs = '') => (await a.get(`/api/me/status${qs}`).expect(200)).body.statuses;
+      const reg = await a
+        .post('/api/auth/register')
+        .send({
+          email: 'sizes@example.com',
+          password: 'pikachu123',
+          items: [{ pid: 'pm1', status: 2 }, { pid: 'pm1', status: 3, checklist: 'xxs' }, { pid: 'pm4', status: 2, checklist: 'xxl' }],
+        })
+        .expect(201);
+      expect(reg.body.imported).toBe(3);
+      expect(await list()).toEqual({ pm1: 2 });
+      expect(await list('?checklist=xxs')).toEqual({ pm1: 3 });
+      expect(await list('?checklist=xxl')).toEqual({ pm4: 2 });
+
+      // one request may touch several lists; clearing one leaves the others
+      await a
+        .put('/api/me/status')
+        .send({ items: [{ pid: 'pm1', status: 0 }, { pid: 'pm1', status: 2, checklist: 'xxl' }] })
+        .expect(200);
+      expect(await list()).toEqual({});
+      expect(await list('?checklist=xxs')).toEqual({ pm1: 3 });
+      expect(await list('?checklist=xxl')).toEqual({ pm1: 2, pm4: 2 });
+
+      // several lists never duplicate rows in the grid
+      expect((await a.get('/api/shinies').expect(200)).body.total).toBe(1426);
+      await a.get('/api/me/status?checklist=huge').expect(400);
+      await a.put('/api/me/status').send({ pid: 'pm1', status: 2, checklist: 'huge' }).expect(400);
     });
 
     it('accepts presets saved by older versions', async () => {
@@ -278,7 +312,7 @@ d('API (integration)', () => {
       // invalid imported pid
       await agent()
         .post('/api/auth/register')
-        .send({ email: 'badimport@example.com', password: 'pikachu123', statuses: { 'not-a-pid': 2 } })
+        .send({ email: 'badimport@example.com', password: 'pikachu123', items: [{ pid: 'not-a-pid', status: 2 }] })
         .expect(400);
       expect(await users('badimport@example.com')).toBe(0);
 
@@ -290,7 +324,7 @@ d('API (integration)', () => {
       try {
         const r = await agent()
           .post('/api/auth/register')
-          .send({ email: 'rollback@example.com', password: 'pikachu123', statuses: { pm25: 2 } })
+          .send({ email: 'rollback@example.com', password: 'pikachu123', items: [{ pid: 'pm25', status: 2 }] })
           .expect(500);
         expect(r.headers['set-cookie']).toBeUndefined();
         expect(await users('rollback@example.com')).toBe(0);

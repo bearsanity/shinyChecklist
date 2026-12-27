@@ -8,7 +8,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import { z, ZodError } from 'zod';
-import { STATUSES, parseFiltersLenient, parseFiltersStrict, serializeFilters } from '@shiny/shared';
+import { CHECKLISTS, parseFiltersLenient, parseFiltersStrict, serializeFilters } from '@shiny/shared';
 import { createSession, destroySession, loadUser, requireUser, setSessionCookie } from './auth/session';
 import { config } from './config';
 import { withTransaction } from './db';
@@ -30,9 +30,11 @@ const credentials = z.object({
 });
 
 const registerBody = credentials.extend({
-  /** optional import of an anonymous (localStorage) collection: { pid: status } */
-  statuses: z.record(z.string().max(80), z.literal(STATUSES)).optional(),
+  /** optional import of an anonymous (localStorage) collection */
+  items: statusItems.optional(),
 });
+
+const statusQuery = z.object({ checklist: z.enum(CHECKLISTS).default('normal') }).strict();
 
 const statusPutBody = z.union([
   statusItem.strict(),
@@ -117,9 +119,8 @@ export function createApp(opts: AppOptions) {
   });
 
   api.post('/auth/register', authLimiter, async (req, res) => {
-    const body = registerBody.parse(req.body);
     // everything is validated before the first write
-    const items = statusItems.parse(Object.entries(body.statuses ?? {}).map(([pid, status]) => ({ pid, status })));
+    const body = registerBody.parse(req.body);
     const hash = await argon2.hash(body.password, { type: argon2.argon2id });
     // all or nothing: a failed sign-up must not leave an account behind
     const created = await withTransaction(async (tx) => {
@@ -130,7 +131,7 @@ export function createApp(opts: AppOptions) {
       );
       const user = inserted.rows[0];
       if (!user) return null;
-      const { updated } = await putStatuses(tx, user.id, items, 'max');
+      const { updated } = await putStatuses(tx, user.id, body.items ?? [], 'max');
       return { user, imported: updated, token: await createSession(tx, user.id) };
     }, db);
     if (!created) {
@@ -171,8 +172,9 @@ export function createApp(opts: AppOptions) {
   });
 
   api.get('/me/status', requireUser, async (req, res) => {
+    const { checklist } = statusQuery.parse(req.query);
     res.set('Cache-Control', 'private, no-store');
-    res.json({ statuses: await getStatuses(db, req.user!.id) });
+    res.json({ statuses: await getStatuses(db, req.user!.id, checklist) });
   });
 
   api.put('/me/status', requireUser, async (req, res) => {

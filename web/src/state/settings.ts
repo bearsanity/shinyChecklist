@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { Checklist } from '@shiny/shared';
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -8,6 +9,8 @@ export interface SettingsState {
   showName: boolean;
   showSuffix: boolean;
   theme: Theme;
+  /** the checklist being viewed */
+  checklist: Checklist;
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
 }
 
@@ -18,6 +21,7 @@ export const useSettings = create<SettingsState>()(
       showName: true,
       showSuffix: true,
       theme: 'system',
+      checklist: 'normal',
       set: (patch) => set(patch),
     }),
     {

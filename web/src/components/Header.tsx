@@ -1,6 +1,7 @@
 import { Box, Flex, Heading, HStack, Progress, Span, chakra } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 import type { ViewStats } from '../lib/stats';
+import { ChecklistSelect } from './ChecklistSelect';
 
 function Stat({ label, count, total, pct }: { label: string; count: number; total: number; pct: number }) {
   return (
@@ -33,14 +34,15 @@ export function Header({ stats, actions }: { stats: ViewStats | null; actions?: 
       bgImage="linear-gradient(110deg, {colors.header.from}, {colors.header.to})"
       boxShadow="md"
     >
-      {/* App title */}
-      <HStack gap="2">
+      {/* App title and checklist */}
+      <HStack gap="3">
         {/* <Span color="gold" fontSize="xl" aria-hidden="true">
           ★
         </Span> */}
         <Heading as="h1" size="md" color="inherit">
           Shiny Checklist
         </Heading>
+        <ChecklistSelect />
       </HStack>
       {/* Collection progress */}
       {stats && (

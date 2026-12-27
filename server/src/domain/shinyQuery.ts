@@ -94,10 +94,10 @@ export function buildWhere(filters: Filters, p: Params, ctx: WhereContext, omit?
   return where.join('\n  AND ');
 }
 
-/** FROM clause; joins the user's statuses when authenticated (alias us). */
+/** FROM clause; joins the user's normal checklist when authenticated (alias us). */
 function fromClause(p: Params, ctx: WhereContext): string {
   let from = 'FROM shinies s JOIN species sp ON sp.dex = s.dex';
-  if (ctx.userId) from += `\nLEFT JOIN user_shiny_status us ON us.shiny_id = s.id AND us.user_id = ${p.add(ctx.userId)}`;
+  if (ctx.userId) from += `\nLEFT JOIN user_shiny_status us ON us.shiny_id = s.id AND us.user_id = ${p.add(ctx.userId)} AND us.checklist = 'normal'`;
   return from;
 }
 

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef } from 'react';
 import { api } from '../api';
 import { showError } from '../components/Toast';
 import { collectionState, StatusBatcher } from '../lib/statusSync';
-import { useLocalStatus } from '../state/localStatus';
+import type { Checklist } from '@shiny/shared';
+import { useLocalStatus, withStatus, type Checklists } from '../state/localStatus';
 import { useMe } from './useMe';
 
 const EMPTY: Record<string, number> = {};
@@ -12,13 +13,13 @@ export const STATUS_KEY = ['me', 'status'] as const;
 
 /**
  * One interface for both modes: signed-in users read/write the server (optimistic, batched);
- * anonymous users read/write localStorage.
+ * anonymous users read/write localStorage. All three checklists are loaded together, so switching is instant.
  */
-export function useStatuses() {
+export function useStatuses(checklist: Checklist) {
   const qc = useQueryClient();
   const me = useMe();
   const signedIn = !!me.data?.user;
-  const localStatuses = useLocalStatus((s) => s.statuses);
+  const localStatuses = useLocalStatus((s) => s.checklists[checklist]);
 
   const batcher = useRef<StatusBatcher | null>(null);
   if (!batcher.current) {
@@ -31,10 +32,11 @@ export function useStatuses() {
 
   const remote = useQuery({
     queryKey: STATUS_KEY,
-    queryFn: async () => {
+    queryFn: async (): Promise<Checklists> => {
       // send queued clicks first, so a reload can't return a version without them
       await batcher.current!.flush();
-      return (await api.statuses()).statuses;
+      const [normal, xxs, xxl] = await Promise.all([api.statuses('normal'), api.statuses('xxs'), api.statuses('xxl')]);
+      return { normal: normal.statuses, xxs: xxs.statuses, xxl: xxl.statuses };
     },
     enabled: signedIn,
     staleTime: 60_000,
@@ -55,20 +57,15 @@ export function useStatuses() {
       if (signedIn) {
         // don't let an in-flight refetch overwrite the optimistic value
         void qc.cancelQueries({ queryKey: STATUS_KEY });
-        qc.setQueryData<Record<string, number>>(STATUS_KEY, (old) => {
-          const next = { ...(old ?? {}) };
-          if (status > 0) next[pid] = status;
-          else delete next[pid];
-          return next;
-        });
-        batcher.current!.queue(pid, status);
+        qc.setQueryData<Checklists>(STATUS_KEY, (old) => old && withStatus(old, checklist, pid, status));
+        batcher.current!.queue(checklist, pid, status);
       } else {
-        useLocalStatus.getState().setStatus(pid, status);
+        useLocalStatus.getState().setStatus(checklist, pid, status);
       }
     },
-    [ready, signedIn, qc],
+    [ready, signedIn, qc, checklist],
   );
 
-  const statuses = signedIn ? (remote.data ?? EMPTY) : localStatuses;
+  const statuses = signedIn ? (remote.data?.[checklist] ?? EMPTY) : localStatuses;
   return { statuses, setStatus, signedIn, state, retry: remote.refetch };
 }

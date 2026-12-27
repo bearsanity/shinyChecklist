@@ -32,11 +32,24 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await page.keyboard.press('1'); seen.push(await cls());
   await page.keyboard.press('2'); seen.push(await cls());
   assert(seen.join() === '3,0,2,3,0,2,3', 'click cycle and keys 0-2: ' + seen);
-  const ls = await page.evaluate(() => JSON.parse(localStorage.getItem('shiny.status')).state.statuses);
+  const ls = await page.evaluate(() => JSON.parse(localStorage.getItem('shiny.status')).state.checklists.normal);
   assert(ls.pm1 === 2 && ls.pm4 === 3, 'anonymous statuses in localStorage');
   const stats = (await page.locator('dl').innerText()).replace(/\s+/g, ' ');
   assert(/Caught 2\/1426 0\.1%/.test(stats) && /Lucky 1\/1426 0\.1%/.test(stats), 'header counts lucky as caught too');
   assert((await page.title()).endsWith('2/1426'), 'title shows the caught count');
+
+  // XXS and XXL are separate copies of the checklist
+  const pick = page.getByRole('combobox', { name: 'Checklist' });
+  const at = async pid => page.locator(`[data-pid="${pid}"]`).getAttribute('data-status');
+  await pick.selectOption('XXS');
+  assert(await at('pm1') === '0' && await at('pm4') === '0', 'XXS checklist starts empty');
+  await page.locator('[data-pid="pm1"]').click(); await page.locator('[data-pid="pm1"]').click();
+  await pick.selectOption('XXL');
+  assert(await at('pm1') === '0', 'XXL checklist is separate from XXS');
+  await page.reload(); await page.waitForSelector('[data-pid]:not(:disabled)');
+  assert(await pick.inputValue() === 'xxl', 'chosen checklist is remembered');
+  await pick.selectOption('Normal');
+  assert(await at('pm1') === '2' && await at('pm4') === '3', 'normal checklist is unchanged');
 
   // filter via panel: hide costumes
   await page.getByRole('radiogroup', { name: /^Costumes/ }).getByText('Hide', { exact: true }).click();
@@ -64,11 +77,22 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await page.getByRole('button', { name: 'New here? Create an account' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('supersecret1');
-  assert(await page.getByText('Import my 2 locally tracked statuses').isVisible(), 'import checkbox offered');
+  assert(await page.getByText('Import my 3 locally tracked statuses').isVisible(), 'import checkbox offered');
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.getByRole('button', { name: 'Sign out' }).waitFor();
   const server = await page.evaluate(() => fetch('/api/me/status').then(r => r.json()));
   assert(server.statuses.pm1 === 2 && server.statuses.pm4 === 3, 'local statuses imported on sign-up');
+
+  const xxs = async () => (await page.evaluate(() => fetch('/api/me/status?checklist=xxs').then(r => r.json()))).statuses;
+  assert((await xxs()).pm1 === 3, 'XXS checklist imported on sign-up');
+  await page.waitForSelector('[data-pid]:not(:disabled)');
+  await pick.selectOption('XXS');
+  assert(await at('pm1') === '3', 'signed-in XXS checklist shows its own statuses');
+  await page.locator('[data-pid="pm4"]').click();
+  await pick.selectOption('Normal');   // switching right after a click must not misfile it
+  assert(await at('pm4') === '3', 'signed-in normal checklist is unchanged');
+  await page.waitForTimeout(800);
+  assert((await xxs()).pm4 === 2, 'click is saved to the checklist it was made on');
 
   // signed-in click is optimistic and synced
   const t7 = page.locator('[data-pid="pm7"]');
@@ -92,7 +116,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   let failStatus = true;
   const slow = async route => { await new Promise(r => setTimeout(r, 700)); await route.continue(); };
   await page.route('**/api/auth/me', slow);
-  await page.route('**/api/me/status', route => failStatus ? route.fulfill({ status: 500, json: { error: 'x' } }) : slow(route));
+  await page.route('**/api/me/status*', route => failStatus ? route.fulfill({ status: 500, json: { error: 'x' } }) : slow(route));
   const before = await page.evaluate(() => localStorage.getItem('shiny.status'));
   await page.goto(base + '/?costume=hide');
   await page.waitForSelector('[data-pid="pm7"]:disabled');
@@ -110,7 +134,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   const kept = await page.evaluate(() => fetch('/api/me/status').then(r => r.json()));
   assert(kept.statuses.pm7 === 3 && kept.statuses.pm1 === 2, 'clicks while loading change nothing on the server');
   assert(await page.evaluate(() => localStorage.getItem('shiny.status')) === before, 'clicks while loading do not reach localStorage');
-  await page.unroute('**/api/auth/me'); await page.unroute('**/api/me/status');
+  await page.unroute('**/api/auth/me'); await page.unroute('**/api/me/status*');
 
   // preset
   await page.getByLabel('Preset name').fill('No costumes');

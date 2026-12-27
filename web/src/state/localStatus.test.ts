@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-it('drops "met" entries saved by version 1 and keeps every caught and lucky one', async () => {
+it('drops "met" entries saved by version 1 and moves the rest to the normal checklist', async () => {
   const store = new Map<string, string>([
     [
       'shiny.status',
@@ -14,10 +14,18 @@ it('drops "met" entries saved by version 1 and keeps every caught and lucky one'
   };
   vi.stubGlobal('localStorage', localStorage);
   vi.stubGlobal('window', { localStorage });
-  const { useLocalStatus } = await import('./localStatus');
-  expect(useLocalStatus.getState()).toMatchObject({ statuses: { pm4: 2, pm7: 3, pm25: 2 }, importedAt: '2026-12-01' });
+  const { localItems, useLocalStatus } = await import('./localStatus');
+  const normal = { pm4: 2, pm7: 3, pm25: 2 };
+  expect(useLocalStatus.getState()).toMatchObject({ checklists: { normal, xxs: {}, xxl: {} }, importedAt: '2026-12-01' });
   const saved = JSON.parse(store.get('shiny.status')!);
-  expect(saved).toMatchObject({ version: 2, state: { statuses: { pm4: 2, pm7: 3, pm25: 2 } } });
-  expect(saved.state.statuses).not.toHaveProperty('pm1');
+  expect(saved).toEqual({ version: 3, state: { checklists: { normal, xxs: {}, xxl: {} }, importedAt: '2026-12-01' } });
+
+  // the lists are independent
+  useLocalStatus.getState().setStatus('xxs', 'pm4', 3);
+  useLocalStatus.getState().setStatus('normal', 'pm4', 0);
+  const { checklists } = useLocalStatus.getState();
+  expect(checklists).toEqual({ normal: { pm7: 3, pm25: 2 }, xxs: { pm4: 3 }, xxl: {} });
+  expect(localItems(checklists)).toHaveLength(3);
+  expect(localItems(checklists)).toContainEqual({ checklist: 'xxs', pid: 'pm4', status: 3 });
   vi.unstubAllGlobals();
 });

@@ -5,7 +5,7 @@ import { ApiError, api } from '../api';
 import { ME_KEY } from '../hooks/useMe';
 import { STATUS_KEY } from '../hooks/useStatuses';
 import { AUTH_ERROR_LABELS, GENERIC_ERROR } from '../labels';
-import { countLocal, useLocalStatus } from '../state/localStatus';
+import { localItems, useLocalStatus } from '../state/localStatus';
 import { CheckRow } from './controls';
 import { Dialog } from './Dialog';
 
@@ -16,9 +16,9 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const localStatuses = useLocalStatus((s) => s.statuses);
+  const items = localItems(useLocalStatus((s) => s.checklists));
   const importedAt = useLocalStatus((s) => s.importedAt);
-  const localCount = importedAt ? 0 : countLocal(localStatuses);
+  const localCount = importedAt ? 0 : items.length;
   const [importLocal, setImportLocal] = useState(true);
 
   const submit = async (e: FormEvent) => {
@@ -27,9 +27,9 @@ export function AuthDialog({ open, onClose }: { open: boolean; onClose: () => vo
     setError(null);
     try {
       if (mode === 'register') {
-        const statuses = importLocal && localCount ? localStatuses : undefined;
-        await api.register(email, password, statuses);
-        if (statuses) useLocalStatus.getState().markImported();
+        const imported = importLocal && localCount ? items : undefined;
+        await api.register(email, password, imported);
+        if (imported) useLocalStatus.getState().markImported();
       } else {
         await api.login(email, password);
       }

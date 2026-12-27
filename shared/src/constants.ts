@@ -46,6 +46,10 @@ export function statusForKey(key: string): Status | null {
   return /^[0-9]$/.test(key) ? (STATUSES[Number(key)] ?? null) : null;
 }
 
+/** Independent copies of the checklist: the same shinies, with their own saved statuses. */
+export const CHECKLISTS = ['normal', 'xxs', 'xxl'] as const;
+export type Checklist = (typeof CHECKLISTS)[number];
+
 /** Languages available for Pokémon names (columns of data/name.csv). */
 export const NAME_LANGS = ['en', 'ja', 'ko', 'zh', 'fr', 'de', 'es', 'it'] as const;
 export type NameLang = (typeof NAME_LANGS)[number];

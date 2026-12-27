@@ -1,4 +1,4 @@
-import type { Category, NameLang, Region } from './constants';
+import type { Category, Checklist, NameLang, Region } from './constants';
 
 export type Names = Partial<Record<NameLang, string>>;
 
@@ -68,6 +68,13 @@ export interface ShiniesResponse {
 
 export interface MeResponse {
   user: { id: number; email: string } | null;
+}
+
+export interface StatusItem {
+  pid: string;
+  status: number;
+  /** defaults to normal */
+  checklist?: Checklist;
 }
 
 export interface StatusMapResponse {

@@ -16,6 +16,7 @@ accounts with synced progress, and saved filter presets.
   shows how many shinies it affects.
 - **Tracking** works anonymously (localStorage). Creating an account imports that progress; signed-in clicks
   sync to Postgres with optimistic, batched updates.
+- **Three checklists** (Normal, XXS, XXL), switched from the header: the same shinies with separately saved statuses.
 - **Settings** for tile size, names and suffixes, and light/dark/system theme. The UI is English-only:
   text is written directly in the components, with labels for data values in `web/src/labels.ts`. `name.csv` keeps
   names in 8 languages in the database, which search uses. **Share** copies a link to the current view or exports it as CSV.
@@ -198,7 +199,7 @@ All responses are JSON. Inputs are validated with zod (400 with `issues` on fail
 | `legendary mythical ultrabeast costume dynamax gigantamax alternate mega shadow regional alola galarian hisuian paldean gender baby` | `show` \| `hide` \| `only` | `show` |
 | `gen` | comma list of 1–9 | all |
 | `type` | comma list of the 18 types (matches type1 or type2) | all |
-| `status` | comma list of `0` none, `2` caught, `3` lucky; applied only for signed-in users (the UI filters status client-side) | all |
+| `status` | comma list of `0` none, `2` caught, `3` lucky; applied only for signed-in users, to the normal checklist (the UI filters status client-side) | all |
 | `q` | text, matched against names in all 8 languages, pid, suffix, group; `#25` / `25` matches dex | — |
 | `sort` | `family` \| `dex` | `family` |
 
@@ -228,12 +229,12 @@ families are placed by their first Pokémon of those generations) and generation
 
 | route | body | notes |
 |---|---|---|
-| `POST /api/auth/register` | `{ email, password, statuses? }` | argon2id; `statuses` (`{pid: 0, 2 or 3}`) imports a local collection (never downgrades) |
+| `POST /api/auth/register` | `{ email, password, items? }` | argon2id; `items` (as in `PUT /api/me/status`) imports a local collection (never downgrades) |
 | `POST /api/auth/login` | `{ email, password }` | constant-time-ish for unknown emails |
 | `POST /api/auth/logout` | `{}` | |
 | `GET /api/auth/me` | | `{ user }` or `{ user: null }` |
-| `GET /api/me/status` | | `{ statuses: { pid: status } }` (non-zero only) |
-| `PUT /api/me/status` | `{ pid, status }` or `{ items: [{pid, status}], merge?: "overwrite" \| "max" }` | bulk up to 5,000; unknown pids are reported |
+| `GET /api/me/status?checklist=` | | `{ statuses: { pid: status } }` (non-zero only) for `normal` (default), `xxs` or `xxl` |
+| `PUT /api/me/status` | `{ pid, status, checklist? }` or `{ items: [{pid, status, checklist?}], merge?: "overwrite" \| "max" }` | bulk up to 5,000; unknown pids are reported |
 | `GET /api/me/filters` | | `{ presets: [{ name, query }] }` |
 | `PUT /api/me/filters` | `{ presets: [{ name, query }] }` | replaces the list; each query is validated and canonicalized |
 | `GET /healthz` | | checks the database |

@@ -35,15 +35,18 @@ describe('click sync', () => {
     vi.useFakeTimers();
     const fetch = stubFetch();
     const b = new StatusBatcher(api.syncStatuses, () => {});
-    b.queue('pm1', 2);
-    b.queue('pm1', 3);
-    b.queue('pm4', 2);
+    b.queue('normal', 'pm1', 2);
+    b.queue('normal', 'pm1', 3);
+    b.queue('xxs', 'pm1', 2);
     await b.flush();
     vi.advanceTimersByTime(1000);
     expect(fetch).toHaveBeenCalledTimes(1);
     const [, init] = fetch.mock.calls[0];
     expect(init.keepalive).toBe(true);
-    expect(JSON.parse(init.body as string).items).toEqual([{ pid: 'pm1', status: 3 }, { pid: 'pm4', status: 2 }]);
+    expect(JSON.parse(init.body as string).items).toEqual([
+      { checklist: 'normal', pid: 'pm1', status: 3 },
+      { checklist: 'xxs', pid: 'pm1', status: 2 },
+    ]);
   });
 
   it('does not use keepalive for bulk imports (64 KiB limit)', async () => {
@@ -55,7 +58,7 @@ describe('click sync', () => {
   it('reports a failed save', async () => {
     const onError = vi.fn();
     const b = new StatusBatcher(() => Promise.reject(new Error('offline')), onError);
-    b.queue('pm1', 2);
+    b.queue('normal', 'pm1', 2);
     await b.flush();
     expect(onError).toHaveBeenCalledOnce();
   });

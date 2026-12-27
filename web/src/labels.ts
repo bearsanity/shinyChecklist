@@ -1,6 +1,12 @@
 /** Display text for values that come from data or code. Fixed text lives in the components themselves. */
-import type { Category, Status, TriState } from '@shiny/shared';
+import type { Category, Checklist, Status, TriState } from '@shiny/shared';
 import type { Theme } from './state/settings';
+
+export const CHECKLIST_LABELS: Record<Checklist, string> = {
+  normal: 'Normal',
+  xxs: 'XXS',
+  xxl: 'XXL',
+};
 
 export const STATUS_LABELS: Record<Status, string> = {
   0: 'Missing',

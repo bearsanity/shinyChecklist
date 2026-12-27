@@ -4,23 +4,23 @@ import { useState } from 'react';
 import { api } from '../api';
 import { STATUS_KEY } from '../hooks/useStatuses';
 import { GENERIC_ERROR } from '../labels';
-import { countLocal, useLocalStatus } from '../state/localStatus';
+import { localItems, useLocalStatus } from '../state/localStatus';
 import { showError } from './Toast';
 
 /** Shown to a signed-in user whose browser still holds an anonymous collection that was never imported. */
 export function ImportBanner() {
   const qc = useQueryClient();
-  const statuses = useLocalStatus((s) => s.statuses);
+  const checklists = useLocalStatus((s) => s.checklists);
   const importedAt = useLocalStatus((s) => s.importedAt);
   const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const n = countLocal(statuses);
+  const items = localItems(checklists);
+  const n = items.length;
   if (!n || importedAt || dismissed) return null;
 
   const doImport = async () => {
     setBusy(true);
     try {
-      const items = Object.entries(statuses).map(([pid, status]) => ({ pid, status }));
       // merge=max: importing never downgrades what the account already has
       for (let i = 0; i < items.length; i += 5000) await api.putStatuses(items.slice(i, i + 5000), 'max');
       useLocalStatus.getState().markImported();

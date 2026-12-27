@@ -1,16 +1,16 @@
-type StatusItem = { pid: string; status: number };
+import type { Checklist, StatusItem } from '@shiny/shared';
 
 /** Coalesces rapid clicks into one bulk PUT per ~400ms. */
 export class StatusBatcher {
-  private pending = new Map<string, number>();
+  private pending = new Map<string, StatusItem>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   constructor(
     private send: (items: StatusItem[]) => Promise<unknown>,
     private onError: () => void,
   ) {}
 
-  queue(pid: string, status: number) {
-    this.pending.set(pid, status);
+  queue(checklist: Checklist, pid: string, status: number) {
+    this.pending.set(`${checklist}:${pid}`, { checklist, pid, status });
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.flush(), 400);
   }
@@ -19,7 +19,7 @@ export class StatusBatcher {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     if (!this.pending.size) return;
-    const items = [...this.pending].map(([pid, status]) => ({ pid, status }));
+    const items = [...this.pending.values()];
     this.pending.clear();
     try {
       await this.send(items);

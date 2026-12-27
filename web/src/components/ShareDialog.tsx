@@ -1,6 +1,6 @@
 import { Button, Flex, Input, Stack, VisuallyHidden } from '@chakra-ui/react';
 import { useState } from 'react';
-import type { ShinyItem } from '@shiny/shared';
+import type { Checklist, ShinyItem } from '@shiny/shared';
 import { downloadText, toCsv } from '../lib/csv';
 import { Dialog } from './Dialog';
 
@@ -9,11 +9,13 @@ export function ShareDialog({
   onClose,
   items,
   statuses,
+  checklist,
 }: {
   open: boolean;
   onClose: () => void;
   items: ShinyItem[];
   statuses: Record<string, number>;
+  checklist: Checklist;
 }) {
   const [copied, setCopied] = useState(false);
   const url = window.location.href;
@@ -41,7 +43,7 @@ export function ShareDialog({
             size="sm"
             variant="outline"
             onClick={() =>
-              downloadText(`shinies-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(items, statuses))
+              downloadText(`shinies-${checklist === 'normal' ? '' : `${checklist}-`}${new Date().toISOString().slice(0, 10)}.csv`, toCsv(items, statuses))
             }
           >
             Export CSV of this view ({items.length})
