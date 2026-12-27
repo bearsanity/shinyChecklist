@@ -221,7 +221,8 @@ shows Megas and babies), then ANDed with everything else. Response:
 }
 ```
 
-Groups are family + group with `sort=family` (ordered like the original) and generation with `sort=dex`. Facet counts come from one query of `count(*) FILTER (…)` aggregates.
+Groups are family + group with `sort=family` (ordered like the original; with a `gen` filter,
+families are placed by their first Pokémon of those generations) and generation with `sort=dex`. Facet counts come from one query of `count(*) FILTER (…)` aggregates.
 
 ### Auth and user data
 

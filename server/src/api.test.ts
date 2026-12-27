@@ -159,6 +159,28 @@ d('API (integration)', () => {
     expect((await get('?q=%25')).total).toBe(0);
   });
 
+  it('places families by their first Pokémon of the selected generation', async () => {
+    const families = (r: ShiniesResponse) => {
+      const first = new Map<number, number>();
+      for (const g of r.groups) {
+        const dex = Math.min(...g.items.map((i) => i.dex));
+        first.set(g.familyDex!, Math.min(first.get(g.familyDex!) ?? Infinity, dex));
+      }
+      return [...first.values()];
+    };
+    for (const gen of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+      const order = families(await get(`?gen=${gen}`));
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+    }
+    const gen2 = pids(await get('?gen=2'));
+    expect(gen2.slice(0, 3)).toEqual(['pm152', 'pm153', 'pm154']);
+    expect(gen2.indexOf('pm169')).toBeGreaterThan(gen2.indexOf('pm152')); // Crobat
+    expect(gen2.indexOf('pm172')).toBeGreaterThan(gen2.indexOf('pm169')); // Pichu
+    // with both generations listed, Pichu stays with Pikachu
+    const both = pids(await get('?gen=1,2'));
+    expect(both.indexOf('pm172')).toBeLessThan(both.indexOf('pm152'));
+  });
+
   it('never sorts by or returns the release date', async () => {
     const r = await get('?gen=1&sort=debut'); // an old link
     expect(r.groups).toEqual((await get('?gen=1')).groups);

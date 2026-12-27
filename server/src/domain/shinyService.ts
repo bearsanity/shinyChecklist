@@ -64,9 +64,11 @@ const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
  * Group items for display.
  * - family: by family_dex, then grp (the original app's `${family_dex}.${group}` ordering);
  *   inside a group by the CSV `order` column, then CSV position.
+ *   With a generation filter, families are placed by their lowest listed dex instead, so Pichu comes at
+ *   #172 in Gen 2 rather than at Pikachu's #25.
  * - dex: by generation.
  */
-export function groupItems(items: ShinyItem[], sort: Filters['sort']): ShinyGroup[] {
+export function groupItems(items: ShinyItem[], { sort, gen }: Pick<Filters, 'sort' | 'gen'>): ShinyGroup[] {
   const groups = new Map<string, ShinyGroup>();
   for (const it of items) {
     let key: string;
@@ -89,7 +91,13 @@ export function groupItems(items: ShinyItem[], sort: Filters['sort']): ShinyGrou
   }
   const list = [...groups.values()];
   if (sort === 'family') {
-    list.sort((a, b) => (a.familyDex ?? 0) - (b.familyDex ?? 0) || collator.compare(a.label, b.label));
+    const place = new Map<number, number>();
+    for (const it of items) {
+      const dex = gen.length ? it.dex : it.familyDex;
+      place.set(it.familyDex, Math.min(place.get(it.familyDex) ?? Infinity, dex));
+    }
+    const placeOf = (g: ShinyGroup) => place.get(g.familyDex ?? 0) ?? 0;
+    list.sort((a, b) => placeOf(a) - placeOf(b) || collator.compare(a.label, b.label));
   }
   // within-group order already comes from SQL ORDER BY (stable)
   return list;
@@ -115,7 +123,7 @@ export async function listShinies(
   const items = rows.rows.map(rowToItem);
   return {
     total: items.length,
-    groups: groupItems(items, filters.sort),
+    groups: groupItems(items, filters),
     facets: facetsFromRow(facetRows.rows[0] ?? {}),
     query: serializeFilters(filters, { includeStatus: !!ctx.userId }).toString(),
   };
