@@ -8,7 +8,6 @@ const item: ShinyItem = {
   dex: 25,
   familyDex: 25,
   grp: 'Pikachu',
-  debut: '2016-12-12',
   sortOrder: 0,
   suffix: 'Holiday\nHat',
   style: null,
@@ -32,7 +31,7 @@ describe('csv export', () => {
   it('writes one row per shiny with status and English name', () => {
     const csv = toCsv([item], { 'pm25.cHOLIDAY_2016': 2 });
     const [header, row] = csv.trim().split('\r\n');
-    expect(header.startsWith('pid,dex,name,suffix,debut')).toBe(true);
-    expect(row).toBe('pm25.cHOLIDAY_2016,25,Pikachu,Holiday Hat,2016-12-12,1,electric,,,0,0,0,1,0,0,0,0,0,0,0,2,caught');
+    expect(header.startsWith('pid,dex,name,suffix,gen')).toBe(true);
+    expect(row).toBe('pm25.cHOLIDAY_2016,25,Pikachu,Holiday Hat,1,electric,,,0,0,0,1,0,0,0,0,0,0,0,2,caught');
   });
 });

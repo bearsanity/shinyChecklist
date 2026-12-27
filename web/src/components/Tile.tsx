@@ -42,7 +42,7 @@ export const Tile = memo(function Tile({ item, status, showName, showSuffix, dis
       data-status={status}
       disabled={disabled}
       aria-label={label}
-      title={`#${item.dex} ${name}${suffix ? ` · ${suffix}` : ''}${item.debut ? `\n@${item.debut}` : ''}`}
+      title={`#${item.dex} ${name}${suffix ? ` · ${suffix}` : ''}`}
       onClick={() => onChange(item.pid, nextStatus(status))}
       onKeyDown={onKeyDown}
     >

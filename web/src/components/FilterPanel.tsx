@@ -159,7 +159,6 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
             >
               <option value="family">Family group</option>
               <option value="dex">Pokédex number</option>
-              <option value="debut">Debut date</option>
             </NativeSelect.Field>
             <NativeSelect.Indicator />
           </NativeSelect.Root>

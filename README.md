@@ -12,7 +12,7 @@ accounts with synced progress, and saved filter presets.
   Ultra Beast species, costumes, Dynamax, Gigantamax,
   alternate forms, Megas (including Primals), Shadow, regional forms (all or per region), gender variants and babies;
   generation and type multi-select; collection status (with *Missing only* / *Caught only*); search by name in
-  any of 8 languages or `#dex`; sort by family, dex or debut. Each option
+  any of 8 languages or `#dex`; sorted by family (or `sort=dex` in the URL). Each option
   shows how many shinies it affects.
 - **Tracking** works anonymously (localStorage). Creating an account imports that progress; signed-in clicks
   sync to Postgres with optimistic, batched updates.
@@ -110,7 +110,7 @@ TEST_DATABASE_URL=postgres://shiny:shiny@localhost:5432/shiny_test npm test
 | column | meaning | stored as |
 |---|---|---|
 | `family_dex` | evolution family id (dex of the family's first member) | `shinies.family_dex` |
-| `debut` | shiny release date, `YYYY-MM-DD` | `shinies.debut` (+ `debut_raw`) |
+| `debut` | shiny release date, `YYYY-MM-DD`; only used to hide unreleased shinies | `shinies.debut` (+ `debut_raw`) |
 | `pid` | PokeMiners asset id: `pm<dex>[.f<FORM>][.c<COSTUME>][.g2]` | `shinies.pid` (unique) |
 | `group` | display group inside a family (e.g. `Bulbasaur_c19`) | `shinies.grp` |
 | `tag` | `costume`, `baby`, or both joined with `=` | `shinies.tag` + boolean flags |
@@ -200,10 +200,10 @@ All responses are JSON. Inputs are validated with zod (400 with `issues` on fail
 | `type` | comma list of the 18 types (matches type1 or type2) | all |
 | `status` | comma list of `0` none, `2` caught, `3` lucky; applied only for signed-in users (the UI filters status client-side) | all |
 | `q` | text, matched against names in all 8 languages, pid, suffix, group; `#25` / `25` matches dex | — |
-| `sort` | `family` \| `dex` \| `debut` | `family` |
+| `sort` | `family` \| `dex` | `family` |
 
 Parameters from older links and presets still work: `primal` is read as `mega` (unless `mega` is set), and `from`,
-`to`, `future` and status `1` are ignored.
+`to`, `future`, `sort=debut` and status `1` are ignored.
 
 Semantics: every `hide` excludes (AND). All `only` categories are combined with OR (`mega=only&baby=only`
 shows Megas and babies), then ANDed with everything else. Response:
@@ -221,8 +221,7 @@ shows Megas and babies), then ANDed with everything else. Response:
 }
 ```
 
-Groups are family + group with `sort=family` (ordered like the original), generation with `sort=dex`, and
-debut year with `sort=debut`. Facet counts come from one query of `count(*) FILTER (…)` aggregates.
+Groups are family + group with `sort=family` (ordered like the original) and generation with `sort=dex`. Facet counts come from one query of `count(*) FILTER (…)` aggregates.
 
 ### Auth and user data
 

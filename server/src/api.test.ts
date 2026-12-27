@@ -159,12 +159,11 @@ d('API (integration)', () => {
     expect((await get('?q=%25')).total).toBe(0);
   });
 
-  it('sorts by debut date, grouped by year', async () => {
-    const r = await get('?sort=debut');
-    const debuts = r.groups.flatMap((g) => g.items.map((i) => i.debut!));
-    expect(debuts.length).toBe(1426);
-    expect([...debuts].sort()).toEqual(debuts);
-    expect(r.groups.map((g) => g.label)).toEqual([...new Set(debuts.map((x) => x.slice(0, 4)))]);
+  it('never sorts by or returns the release date', async () => {
+    const r = await get('?gen=1&sort=debut'); // an old link
+    expect(r.groups).toEqual((await get('?gen=1')).groups);
+    expect(r.groups[0]).toMatchObject({ familyDex: 1, label: 'Bulbasaur' });
+    expect(r.groups[0].items[0]).not.toHaveProperty('debut');
   });
 
   it('sorts by dex grouped by generation', async () => {

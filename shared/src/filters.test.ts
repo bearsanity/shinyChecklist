@@ -59,15 +59,16 @@ describe('filters', () => {
   );
 
   it.each([['strict', parseFiltersStrict], ['lenient', parseFiltersLenient]] as const)(
-    '%s parse ignores the removed debut parameters',
+    '%s parse ignores the removed release-date parameters and sort',
     (_name, parse) => {
-      expect(parse({ from: '2020-01-01', to: 'junk', future: '1' })).toEqual(DEFAULT_FILTERS);
+      expect(parse({ from: '2020-01-01', to: 'junk', future: '1', sort: 'debut' })).toEqual(DEFAULT_FILTERS);
+      expect(parse({ gen: '1', sort: 'debut' })).toEqual({ ...DEFAULT_FILTERS, gen: [1] });
     },
   );
 
   it('counts active filters and toggles categories', () => {
     let f = withCategory(DEFAULT_FILTERS, 'costume', 'hide');
-    f = { ...f, gen: [1], q: ' x ', sort: 'debut' };
+    f = { ...f, gen: [1], q: ' x ', sort: 'dex' };
     expect(countActiveFilters(f)).toBe(3);
     expect(withCategory(f, 'costume', 'show').cat).toEqual({});
   });

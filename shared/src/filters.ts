@@ -55,11 +55,12 @@ type RawQuery = Record<string, unknown>;
 /**
  * Links and presets saved by older versions may use parameters that no longer exist. Primal is part of
  * mega now, so it carries over unless mega is set. Status 1 ("met") is dropped: 0,1 becomes 0.
- * The debut-date parameters are ignored.
+ * The release-date parameters and sort are ignored.
  */
 function upgradeLegacyQuery(query: RawQuery): RawQuery {
   const { primal, from: _from, to: _to, future: _future, ...rest } = query;
   if (rest.mega === undefined && triState.safeParse(primal).success) rest.mega = primal;
+  if (rest.sort === 'debut') delete rest.sort;
   if (rest.status !== undefined) rest.status = listItems(rest.status).filter((s) => s !== '1');
   return rest;
 }

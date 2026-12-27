@@ -29,7 +29,7 @@ export type Row =
 /**
  * Packs groups into fixed-height rows for the virtualized grid. Groups flow left to right like the
  * original app's family boxes; a group only splits when it is wider than a whole row. With
- * `headers`, every group starts with its own header row (used for generation / year sections).
+ * `headers`, every group starts with its own header row (used for generation sections).
  * Pure function: no DOM access.
  */
 export function packRows(groups: ShinyGroup[], m: LayoutMetrics, headers = false): Row[] {

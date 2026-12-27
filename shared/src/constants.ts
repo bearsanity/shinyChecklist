@@ -61,7 +61,7 @@ export const CATEGORIES = [
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export const SORTS = ['family', 'dex', 'debut'] as const;
+export const SORTS = ['family', 'dex'] as const;
 export type Sort = (typeof SORTS)[number];
 
 /** Image CDN used by the original app (PokeMiners assets via jsDelivr). */

@@ -14,7 +14,7 @@ export function csvCell(v: unknown): string {
 
 /** CSV of the current view (one row per shiny, in display order). */
 export function toCsv(items: ShinyItem[], statuses: Record<string, number>): string {
-  const header = ['pid', 'dex', 'name', 'suffix', 'debut', 'gen', 'type1', 'type2', 'region', ...FLAG_COLUMNS, 'status', 'status_label'];
+  const header = ['pid', 'dex', 'name', 'suffix', 'gen', 'type1', 'type2', 'region', ...FLAG_COLUMNS, 'status', 'status_label'];
   const lines = [header.join(',')];
   for (const it of items) {
     const status = toStatus(statuses[it.pid]);
@@ -24,7 +24,6 @@ export function toCsv(items: ShinyItem[], statuses: Record<string, number>): str
         it.dex,
         it.names.en,
         it.suffix?.replace(/\n/g, ' '),
-        it.debut,
         it.gen,
         it.type1,
         it.type2,

@@ -22,7 +22,6 @@ export function rowToItem(r: Row): ShinyItem {
     dex: r.dex as number,
     familyDex: r.family_dex as number,
     grp: r.grp as string,
-    debut: (r.debut as string | null) ?? null,
     sortOrder: r.sort_order as number,
     suffix: (r.suffix as string | null) ?? null,
     style: (r.style as string | null) ?? null,
@@ -65,7 +64,7 @@ const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
  * Group items for display.
  * - family: by family_dex, then grp (the original app's `${family_dex}.${group}` ordering);
  *   inside a group by the CSV `order` column, then CSV position.
- * - dex: by generation. - debut: by debut year.
+ * - dex: by generation.
  */
 export function groupItems(items: ShinyItem[], sort: Filters['sort']): ShinyGroup[] {
   const groups = new Map<string, ShinyGroup>();
@@ -77,13 +76,9 @@ export function groupItems(items: ShinyItem[], sort: Filters['sort']): ShinyGrou
       key = `${it.familyDex}.${it.grp}`;
       label = it.grp;
       familyDex = it.familyDex;
-    } else if (sort === 'dex') {
+    } else {
       key = `gen${it.gen ?? 0}`;
       label = it.gen ? `Generation ${it.gen}` : 'Unknown generation';
-    } else {
-      const year = it.debut?.slice(0, 4) ?? 'unknown';
-      key = `y${year}`;
-      label = year;
     }
     let g = groups.get(key);
     if (!g) {

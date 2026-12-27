@@ -50,11 +50,11 @@ export function Grid({ groups, sort, statuses, disabled, onChange }: GridProps) 
   );
 
   const tileRowH = tile + 2 * PAD + ROW_GAP;
-  // tidy the server's labels for generations and unknown years
+  // tidy the server's label for unknown generations
   const headerLabel = (key: string, label: string) => {
     const gen = /^h:gen(\d+)$/.exec(key);
     if (gen) return Number(gen[1]) ? `Generation ${gen[1]}` : 'Unknown';
-    return label === 'unknown' ? 'Unknown' : label;
+    return label;
   };
   const virtualizer = useWindowVirtualizer({
     count: rows.length,

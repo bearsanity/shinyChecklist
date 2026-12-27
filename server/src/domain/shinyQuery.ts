@@ -104,7 +104,6 @@ function fromClause(p: Params, ctx: WhereContext): string {
 const ORDER_BY: Record<Filters['sort'], string> = {
   family: 's.family_dex, s.grp, s.sort_order, s.csv_index',
   dex: 's.dex, s.family_dex, s.sort_order, s.csv_index',
-  debut: 's.debut NULLS LAST, s.dex, s.csv_index',
 };
 
 export function buildListQuery(filters: Filters, ctx: WhereContext): { text: string; values: unknown[] } {
@@ -112,7 +111,7 @@ export function buildListQuery(filters: Filters, ctx: WhereContext): { text: str
   const from = fromClause(p, ctx);
   const where = buildWhere(filters, p, ctx);
   const statusCol = ctx.userId ? ', COALESCE(us.status, 0) AS status' : '';
-  const text = `SELECT s.id, s.pid, s.dex, s.family_dex, s.grp, s.debut, s.sort_order, s.suffix, s.style, s.src, s.gen,
+  const text = `SELECT s.id, s.pid, s.dex, s.family_dex, s.grp, s.sort_order, s.suffix, s.style, s.src, s.gen,
   ${TYPE1_SQL} AS type1, ${TYPE2_SQL} AS type2, s.region,
   s.is_costume, s.is_mega, s.is_primal, s.is_shadow, s.is_dynamax, s.is_gigantamax,
   s.is_alternate_form, s.is_gender_variant, s.is_baby,

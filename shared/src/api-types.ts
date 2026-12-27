@@ -24,7 +24,6 @@ export interface ShinyItem {
   dex: number;
   familyDex: number;
   grp: string;
-  debut: string | null;
   sortOrder: number;
   suffix: string | null;
   style: string | null;
@@ -41,7 +40,7 @@ export interface ShinyItem {
 
 export interface ShinyGroup {
   key: string;
-  /** family group label (grp), generation label, or debut year depending on sort */
+  /** family group label (grp) or generation label, depending on sort */
   label: string;
   familyDex: number | null;
   items: ShinyItem[];
