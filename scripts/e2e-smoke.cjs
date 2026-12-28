@@ -43,6 +43,12 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await search.fill('2, 8');
   await page.waitForFunction(() => { const t = [...document.querySelectorAll('[data-pid]')].map(e => e.dataset.pid.split('.')[0]); return t.length && t.every(p => p === 'pm2' || p === 'pm8') && t.includes('pm2') && t.includes('pm8'); });
   assert(true, 'searching "2, 8" lists #2 and #8 only');
+  const long = Array.from({ length: 1000 }, (_, i) => `#${i + 1}`).join(', ').slice(0, 5000);
+  await search.fill(long);
+  await page.waitForFunction(() => location.search.length > 5000);
+  await page.reload();
+  await page.waitForSelector('[data-pid="pm1"]');
+  assert(await search.inputValue() === long, '5000-character search works and survives a reload');
   await search.fill('');
   await page.waitForSelector('[data-pid="pm1"]');
 

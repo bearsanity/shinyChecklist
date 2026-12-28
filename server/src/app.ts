@@ -44,7 +44,7 @@ const statusPutBody = z.union([
 const presetsPutBody = z
   .object({
     presets: z
-      .array(z.object({ name: z.string().trim().min(1).max(60), query: z.string().max(2000) }).strict())
+      .array(z.object({ name: z.string().trim().min(1).max(60), query: z.string().max(16_000) }).strict())
       .max(50),
   })
   .strict();

@@ -174,6 +174,12 @@ d('API (integration)', () => {
     expect(await dexes('99999999999999999999')).toEqual([]);
   });
 
+  it('accepts a search of up to 5,000 characters', async () => {
+    const numbers = Array.from({ length: 1025 }, (_, i) => `#${i + 1}`).join(', ').slice(0, 5000);
+    expect((await get('?q=' + encodeURIComponent(numbers))).total).toBeGreaterThan(1000);
+    await request(app).get(`/api/shinies?q=${'a'.repeat(5001)}`).expect(400);
+  });
+
   it('places families by their first Pokémon of the selected generation', async () => {
     const families = (r: ShiniesResponse) => {
       const first = new Map<number, number>();

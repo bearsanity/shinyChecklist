@@ -39,6 +39,11 @@ describe('shiny query builder', () => {
     expect(p2.values).toContainEqual([25]);
   });
 
+  it('runs the search only once in the facet query', () => {
+    const { text } = buildFacetQuery(f({ q: 'pikachu, 2' }), ctx);
+    expect(text.match(/LIKE/g)).toHaveLength(1);
+  });
+
   it('splits a search on commas', () => {
     expect(parseSearch(' 2, #8 ,, Mr. Mime,2')).toEqual({ dex: [2, 8], text: ['Mr. Mime'] });
     expect(parseSearch('2019')).toEqual({ dex: [2019], text: ['2019'] });

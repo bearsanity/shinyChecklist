@@ -2,6 +2,7 @@ import { Badge, Box, Button, Field, Flex, Heading, Input, NativeSelect, Span, St
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   DEFAULT_FILTERS,
+  MAX_SEARCH_LENGTH,
   GENS,
   STATUSES,
   STATUS_PRESETS,
@@ -147,7 +148,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
           placeholder="Search name or #dex"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          maxLength={500}
+          maxLength={MAX_SEARCH_LENGTH}
           autoComplete="off"
         />
         {/* <Field.Root orientation="horizontal">

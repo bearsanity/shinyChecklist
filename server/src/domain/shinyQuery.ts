@@ -65,6 +65,21 @@ export function parseSearch(q: string): { dex: number[]; text: string[] } {
   };
 }
 
+// everything a text search looks at, joined so each term is compared once per shiny
+const SEARCH_TEXT_SQL = `lower(concat_ws(chr(10), ${NAME_COLS.map((c) => `sp.${c}`).join(', ')}, s.pid, s.suffix, s.grp))`;
+
+/** Condition for the search text, or null when there is nothing to search for. */
+function searchSql(q: string, p: Params): string | null {
+  const { dex, text } = parseSearch(q);
+  const matches: string[] = [];
+  if (dex.length) matches.push(`s.dex = ANY(${p.add(dex)}::int[])`);
+  if (text.length) {
+    const like = p.add(text.map((t) => `%${escapeLike(t)}%`));
+    matches.push(`${SEARCH_TEXT_SQL} LIKE ANY(ARRAY(SELECT lower(t) FROM unnest(${like}::text[]) t))`);
+  }
+  return matches.length ? `(${matches.join(' OR ')})` : null;
+}
+
 /**
  * WHERE clause for `filters`, optionally ignoring one facet (used to count what each option would do).
  *
@@ -92,15 +107,8 @@ export function buildWhere(filters: Filters, p: Params, ctx: WhereContext, omit?
     where.push(`(${TYPE1_SQL} = ANY(${t}::text[]) OR ${TYPE2_SQL} = ANY(${t}::text[]))`);
   }
 
-  const { dex, text } = parseSearch(filters.q);
-  const matches: string[] = [];
-  if (dex.length) matches.push(`s.dex = ANY(${p.add(dex)}::int[])`);
-  if (text.length) {
-    const like = p.add(text.map((t) => `%${escapeLike(t)}%`));
-    const cols = [...NAME_COLS.map((c) => `sp.${c}`), 's.pid', 's.suffix', 's.grp'];
-    matches.push(...cols.map((c) => `${c} ILIKE ANY(${like}::text[])`));
-  }
-  if (matches.length) where.push(`(${matches.join(' OR ')})`);
+  const search = searchSql(filters.q, p);
+  if (search) where.push(search);
 
   if (filters.status.length && filters.status.length < STATUSES.length && ctx.userId) {
     where.push(`COALESCE(us.status, 0) = ANY(${p.add(filters.status)}::smallint[])`);
@@ -139,23 +147,26 @@ ORDER BY ${ORDER_BY[filters.sort]}`;
 
 /**
  * One query, one row: a FILTER aggregate per facet option. Each aggregate applies all filters except the
- * facet's own, so the UI can show what toggling it would add or remove.
+ * facet's own, so the UI can show what toggling it would add or remove. The search is the same for every
+ * facet, so it runs once for the whole query; repeating it made long searches take half a minute.
  */
 export function buildFacetQuery(filters: Filters, ctx: WhereContext): { text: string; values: unknown[] } {
   const p = new Params();
   const from = fromClause(p, ctx);
+  const search = searchSql(filters.q, p);
+  const rest: Filters = { ...filters, q: '' };
   const cols: string[] = [];
   for (const c of CATEGORIES) {
-    cols.push(`count(*) FILTER (WHERE (${buildWhere(filters, p, ctx, c)}) AND (${CATEGORY_SQL[c]})) AS "cat_${c}"`);
+    cols.push(`count(*) FILTER (WHERE (${buildWhere(rest, p, ctx, c)}) AND (${CATEGORY_SQL[c]})) AS "cat_${c}"`);
   }
-  const genWhere = buildWhere(filters, p, ctx, 'gen');
+  const genWhere = buildWhere(rest, p, ctx, 'gen');
   for (const g of GENS) cols.push(`count(*) FILTER (WHERE (${genWhere}) AND s.gen = ${g}) AS "gen_${g}"`);
-  const typeWhere = buildWhere(filters, p, ctx, 'type');
+  const typeWhere = buildWhere(rest, p, ctx, 'type');
   for (const t of TYPES) {
     // t comes from the fixed TYPES list, but still pass it as a parameter
     const tp = p.add(t);
     cols.push(`count(*) FILTER (WHERE (${typeWhere}) AND (${TYPE1_SQL} = ${tp} OR ${TYPE2_SQL} = ${tp})) AS "type_${t}"`);
   }
-  const text = `SELECT ${cols.join(',\n  ')}\n${from}`;
+  const text = `SELECT ${cols.join(',\n  ')}\n${from}${search ? `\nWHERE ${search}` : ''}`;
   return { text, values: p.values };
 }

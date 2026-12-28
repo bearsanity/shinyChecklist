@@ -39,13 +39,16 @@ function csvList<T extends z.ZodTypeAny>(item: T) {
 const triState = z.enum(['show', 'hide', 'only']);
 
 /** Raw query-string schema (strict: used by the API to reject bad input). */
+/** Longest search text. It is sent in the URL, which servers cap at about 16 KB. */
+export const MAX_SEARCH_LENGTH = 5000;
+
 export const filterQuerySchema = z
   .object({
     ...Object.fromEntries(CATEGORIES.map((c) => [c, triState.optional()])),
     gen: csvList(z.coerce.number().int().refine((n) => (GENS as readonly number[]).includes(n), 'unknown generation')),
     type: csvList(z.string().toLowerCase().refine((t) => (TYPES as readonly string[]).includes(t), 'unknown type')),
     status: csvList(z.coerce.number().int().refine((n) => (STATUSES as readonly number[]).includes(n), 'unknown status')),
-    q: z.string().trim().max(500).optional(),
+    q: z.string().trim().max(MAX_SEARCH_LENGTH).optional(),
     sort: z.enum(SORTS).optional(),
   })
   .strict();
