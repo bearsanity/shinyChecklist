@@ -162,6 +162,18 @@ d('API (integration)', () => {
     expect((await get('?q=%25')).total).toBe(0);
   });
 
+  it('searches several names or numbers at once', async () => {
+    const dexes = async (q: string) => {
+      const r = await get('?q=' + encodeURIComponent(q));
+      return [...new Set(r.groups.flatMap((g) => g.items.map((i) => i.dex)))].sort((a, b) => a - b);
+    };
+    expect(await dexes('2')).toEqual([2]); // not 12, 20, 25…
+    expect(await dexes('2,8')).toEqual([2, 8]);
+    expect(await dexes('#2, 8, bisasam,')).toEqual([1, 2, 8]);
+    expect((await get('?q=2019')).total).toBeGreaterThan(0); // costumes named after a year
+    expect(await dexes('99999999999999999999')).toEqual([]);
+  });
+
   it('places families by their first Pokémon of the selected generation', async () => {
     const families = (r: ShiniesResponse) => {
       const first = new Map<number, number>();

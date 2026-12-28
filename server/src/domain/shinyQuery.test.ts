@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_FILTERS, type Filters } from '@shiny/shared';
-import { buildFacetQuery, buildListQuery, buildWhere, Params } from './shinyQuery';
+import { buildFacetQuery, buildListQuery, buildWhere, Params, parseSearch } from './shinyQuery';
 
 const ctx = { today: '2026-01-01' };
 const f = (over: Partial<Filters>): Filters => ({ ...DEFAULT_FILTERS, ...over });
@@ -10,7 +10,7 @@ describe('shiny query builder', () => {
     const evil = "'; DROP TABLE users; --";
     const q = buildListQuery(f({ q: evil, type: ['fire'], gen: [1] }), ctx);
     expect(q.text).not.toContain('DROP TABLE');
-    expect(q.values).toContain(`%${evil}%`);
+    expect(q.values).toContainEqual([`%${evil}%`]);
     const facets = buildFacetQuery(f({ q: evil }), ctx);
     expect(facets.text).not.toContain('DROP TABLE');
   });
@@ -33,10 +33,17 @@ describe('shiny query builder', () => {
   it('escapes LIKE wildcards and matches #dex', () => {
     const p = new Params();
     buildWhere(f({ q: '50%_' }), p, ctx);
-    expect(p.values).toContain('%50\\%\\_%');
+    expect(p.values).toContainEqual(['%50\\%\\_%']);
     const p2 = new Params();
     expect(buildWhere(f({ q: '#25' }), p2, ctx)).toContain('s.dex =');
-    expect(p2.values).toContain(25);
+    expect(p2.values).toContainEqual([25]);
+  });
+
+  it('splits a search on commas', () => {
+    expect(parseSearch(' 2, #8 ,, Mr. Mime,2')).toEqual({ dex: [2, 8], text: ['Mr. Mime'] });
+    expect(parseSearch('2019')).toEqual({ dex: [2019], text: ['2019'] });
+    expect(parseSearch(' , ')).toEqual({ dex: [], text: [] });
+    expect(buildWhere(f({ q: ',' }), new Params(), ctx)).toBe(buildWhere(f({}), new Params(), ctx));
   });
 
   it('never lists future debuts or tombstones', () => {

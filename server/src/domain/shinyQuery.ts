@@ -53,6 +53,19 @@ function escapeLike(s: string): string {
 }
 
 /**
+ * Splits a comma-separated search ("2, 8, pikachu") into its terms; a shiny matching any of them is listed.
+ * Numbers are exact dex numbers, so 2 does not find #12. Four or more digits without a # are also searched
+ * as text, to find costumes named after a year (2019).
+ */
+export function parseSearch(q: string): { dex: number[]; text: string[] } {
+  const terms = [...new Set(q.split(',').map((t) => t.trim()).filter(Boolean))];
+  return {
+    dex: terms.filter((t) => /^#?\d{1,9}$/.test(t)).map((t) => Number(t.replace('#', ''))),
+    text: terms.filter((t) => !/^(\d{1,3}|#\d{1,9})$/.test(t)),
+  };
+}
+
+/**
  * WHERE clause for `filters`, optionally ignoring one facet (used to count what each option would do).
  *
  * Category semantics: every "hide" excludes rows with that flag (AND). The "only" categories are combined
@@ -79,14 +92,15 @@ export function buildWhere(filters: Filters, p: Params, ctx: WhereContext, omit?
     where.push(`(${TYPE1_SQL} = ANY(${t}::text[]) OR ${TYPE2_SQL} = ANY(${t}::text[]))`);
   }
 
-  const q = filters.q.trim();
-  if (q) {
-    const like = p.add(`%${escapeLike(q)}%`);
+  const { dex, text } = parseSearch(filters.q);
+  const matches: string[] = [];
+  if (dex.length) matches.push(`s.dex = ANY(${p.add(dex)}::int[])`);
+  if (text.length) {
+    const like = p.add(text.map((t) => `%${escapeLike(t)}%`));
     const cols = [...NAME_COLS.map((c) => `sp.${c}`), 's.pid', 's.suffix', 's.grp'];
-    const ors = cols.map((c) => `${c} ILIKE ${like}`);
-    if (/^#?\d+$/.test(q)) ors.push(`s.dex = ${p.add(Number(q.replace('#', '')))}`);
-    where.push(`(${ors.join(' OR ')})`);
+    matches.push(...cols.map((c) => `${c} ILIKE ANY(${like}::text[])`));
   }
+  if (matches.length) where.push(`(${matches.join(' OR ')})`);
 
   if (filters.status.length && filters.status.length < STATUSES.length && ctx.userId) {
     where.push(`COALESCE(us.status, 0) = ANY(${p.add(filters.status)}::smallint[])`);

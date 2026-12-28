@@ -38,6 +38,14 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   assert(/Caught 2\/1426 0\.1%/.test(stats) && /Lucky 1\/1426 0\.1%/.test(stats), 'header counts lucky as caught too');
   assert((await page.title()).endsWith('2/1426'), 'title shows the caught count');
 
+  // comma-separated search
+  const search = page.getByRole('searchbox');
+  await search.fill('2, 8');
+  await page.waitForFunction(() => { const t = [...document.querySelectorAll('[data-pid]')].map(e => e.dataset.pid.split('.')[0]); return t.length && t.every(p => p === 'pm2' || p === 'pm8') && t.includes('pm2') && t.includes('pm8'); });
+  assert(true, 'searching "2, 8" lists #2 and #8 only');
+  await search.fill('');
+  await page.waitForSelector('[data-pid="pm1"]');
+
   // XXS and XXL are separate copies of the checklist
   const pick = page.getByRole('combobox', { name: 'Checklist' });
   const at = async pid => page.locator(`[data-pid="${pid}"]`).getAttribute('data-status');
@@ -48,7 +56,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   assert(await at('pm1') === '0', 'XXL checklist is separate from XXS');
   await page.reload(); await page.waitForSelector('[data-pid]:not(:disabled)');
   assert(await pick.inputValue() === 'xxl', 'chosen checklist is remembered');
-  await pick.selectOption('Normal');
+  await pick.selectOption('Shiny');
   assert(await at('pm1') === '2' && await at('pm4') === '3', 'normal checklist is unchanged');
 
   // filter via panel: hide costumes
@@ -57,7 +65,9 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await page.waitForFunction(() => !document.querySelector('[data-pid="pm1.fFALL_2019"]'));
   assert(true, 'costume=hide written to URL and applied');
   // missing only
-  await page.getByRole('button', { name: 'Missing only' }).click();
+  const chip = name => page.locator('#filters label').filter({ hasText: name });
+  await chip('Caught').click();
+  await chip('Lucky').click();
   await page.waitForFunction(() => !document.querySelector('[data-pid="pm1"]'));
   assert((await page.evaluate(() => location.search)).endsWith('status=0'), 'missing only hides caught');
   await page.getByRole('button', { name: 'All', exact: true }).click();
@@ -66,7 +76,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await page.goto(base + '/?primal=only&status=0,1&from=2020-01-01&future=1&sort=debut');
   await page.waitForSelector('[data-pid="pm382.fPRIMAL"]');
   assert(await page.getByRole('radiogroup', { name: /^Mega/ }).getByRole('radio', { name: 'Only' }).isChecked(), 'old primal link opens as mega');
-  assert(await page.getByRole('button', { name: 'Missing only' }).getAttribute('aria-pressed') === 'true', 'old status=0,1 opens as missing only');
+  assert(await chip('Missing').locator('input').isChecked() && !(await chip('Caught').locator('input').isChecked()), 'old status=0,1 opens as missing only');
   assert(!(await page.getByRole('heading', { level: 2 }).allInnerTexts()).some(h => /^20\d\d/.test(h)), 'old release-year sort is ignored');
   await page.goto(base + '/?costume=hide');
   await page.waitForSelector('[data-pid]');
@@ -89,7 +99,7 @@ const assert = (c, m) => { if (!c) { throw new Error('ASSERT: ' + m); } else con
   await pick.selectOption('XXS');
   assert(await at('pm1') === '3', 'signed-in XXS checklist shows its own statuses');
   await page.locator('[data-pid="pm4"]').click();
-  await pick.selectOption('Normal');   // switching right after a click must not misfile it
+  await pick.selectOption('Shiny');   // switching right after a click must not misfile it
   assert(await at('pm4') === '3', 'signed-in normal checklist is unchanged');
   await page.waitForTimeout(800);
   assert((await xxs()).pm4 === 2, 'click is saved to the checklist it was made on');

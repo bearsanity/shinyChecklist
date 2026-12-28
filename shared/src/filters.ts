@@ -45,7 +45,7 @@ export const filterQuerySchema = z
     gen: csvList(z.coerce.number().int().refine((n) => (GENS as readonly number[]).includes(n), 'unknown generation')),
     type: csvList(z.string().toLowerCase().refine((t) => (TYPES as readonly string[]).includes(t), 'unknown type')),
     status: csvList(z.coerce.number().int().refine((n) => (STATUSES as readonly number[]).includes(n), 'unknown status')),
-    q: z.string().trim().max(100).optional(),
+    q: z.string().trim().max(500).optional(),
     sort: z.enum(SORTS).optional(),
   })
   .strict();

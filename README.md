@@ -200,7 +200,7 @@ All responses are JSON. Inputs are validated with zod (400 with `issues` on fail
 | `gen` | comma list of 1–9 | all |
 | `type` | comma list of the 18 types (matches type1 or type2) | all |
 | `status` | comma list of `0` none, `2` caught, `3` lucky; applied only for signed-in users, to the normal checklist (the UI filters status client-side) | all |
-| `q` | text, matched against names in all 8 languages, pid, suffix, group; `#25` / `25` matches dex | — |
+| `q` | text, matched against names in all 8 languages, pid, suffix, group; `#25` / `25` matches that dex number exactly; commas search for several at once (`2,8,pikachu`) | — |
 | `sort` | `family` \| `dex` | `family` |
 
 Parameters from older links and presets still work: `primal` is read as `mega` (unless `mega` is set), and `from`,

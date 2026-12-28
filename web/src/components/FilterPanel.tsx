@@ -45,7 +45,7 @@ function TriStateRow({
 }: {
   category: Category;
   value: TriState;
-  count: number | undefined;
+  count?: number;
   onChange: (v: TriState) => void;
 }) {
   const label = CATEGORY_LABELS[category];
@@ -147,7 +147,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
           placeholder="Search name or #dex"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          maxLength={100}
+          maxLength={500}
           autoComplete="off"
         />
         {/* <Field.Root orientation="horizontal">
