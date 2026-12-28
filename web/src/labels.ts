@@ -3,7 +3,7 @@ import type { Category, Checklist, Status, TriState } from '@shiny/shared';
 import type { Theme } from './state/settings';
 
 export const CHECKLIST_LABELS: Record<Checklist, string> = {
-  normal: 'Normal',
+  normal: 'Shiny',
   xxs: 'XXS',
   xxl: 'XXL',
 };

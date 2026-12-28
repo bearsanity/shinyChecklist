@@ -97,8 +97,8 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
   const sameSet = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x) => b.includes(x));
 
   const statusButtons: Array<{ label: string; status: readonly Status[] }> = [
-    { label: 'Missing only', status: STATUS_PRESETS.missing },
-    { label: 'Caught only', status: STATUS_PRESETS.caught },
+    // { label: 'Missing only', status: STATUS_PRESETS.missing },
+    // { label: 'Caught only', status: STATUS_PRESETS.caught },
     { label: 'All', status: [] },
   ];
 
@@ -167,21 +167,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
 
       {/* Collection status */}
       <Section title="Collection">
-        <Flex wrap="wrap" gap="1">
-          {STATUSES.map((s) => (
-            <Chip
-              key={s}
-              checked={statusChecked(s)}
-              onChange={() => {
-                const base = statusAll ? [...STATUSES] : filters.status;
-                const next = toggle<number>(base, s);
-                setFilters((f) => ({ ...f, status: next.length === STATUSES.length ? [] : next }), 'push');
-              }}
-            >
-              <span aria-hidden="true">{STATUS_SYMBOLS[s]}</span> {STATUS_LABELS[s]} <Count>{statusCounts[s]}</Count>
-            </Chip>
-          ))}
-        </Flex>
+
         <Flex wrap="wrap" gap="1.5">
           {statusButtons.map((b) => {
             const pressed = b.status.length ? sameSet(filters.status, b.status) : statusAll;
@@ -198,22 +184,35 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
             );
           })}
         </Flex>
+                <Flex wrap="wrap" gap="1">
+          {STATUSES.map((s) => (
+            <Chip
+              key={s}
+              checked={statusChecked(s)}
+              onChange={() => {
+                const base = statusAll ? [...STATUSES] : filters.status;
+                const next = toggle<number>(base, s);
+                setFilters((f) => ({ ...f, status: next.length === STATUSES.length ? [] : next }), 'push');
+              }}
+            >
+              <span aria-hidden="true">{STATUS_SYMBOLS[s]}</span> {STATUS_LABELS[s]} 
+            </Chip>
+          ))}
+        </Flex>
       </Section>
 
       {/* Categories: show, hide or only */}
       <Section title="Categories">
-        <Text fontSize="xs" color="fg.muted">
-          “Hide” and “Only” numbers show how many shinies each option affects.
-        </Text>
+
         {MAIN_CATEGORIES.map((c) => (
-          <TriStateRow key={c} category={c} value={triStateOf(filters, c)} count={facets?.cat[c]} onChange={(v) => setCat(c, v)} />
+          <TriStateRow key={c} category={c} value={triStateOf(filters, c)}  onChange={(v) => setCat(c, v)} />
         ))}
       </Section>
 
       {/* Regional forms */}
       <Section title="Regional forms">
         {REGION_CATEGORIES.map((c) => (
-          <TriStateRow key={c} category={c} value={triStateOf(filters, c)} count={facets?.cat[c]} onChange={(v) => setCat(c, v)} />
+          <TriStateRow key={c} category={c} value={triStateOf(filters, c)}  onChange={(v) => setCat(c, v)} />
         ))}
       </Section>
 
@@ -226,7 +225,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
               checked={filters.gen.includes(g)}
               onChange={() => setFilters((f) => ({ ...f, gen: toggle(f.gen, g) }), 'push')}
             >
-              {g} <Count>{facets?.gen[g] ?? ''}</Count>
+              {g} 
             </Chip>
           ))}
         </Flex>
@@ -241,7 +240,7 @@ export function FilterPanel({ filters, setFilters, facets, statusCounts, presets
               checked={filters.type.includes(ty)}
               onChange={() => setFilters((f) => ({ ...f, type: toggle(f.type, ty) }), 'push')}
             >
-              {ty} <Count>{facets?.type[ty] ?? ''}</Count>
+              {ty} 
             </Chip>
           ))}
         </Flex>

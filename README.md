@@ -1,4 +1,4 @@
-# Shiny Checklist
+# PoGo Checklist
 
 A PERN-stack (PostgreSQL, Express, React, Node) rewrite of
 [rplus/pokemongo-shiny](https://github.com/rplus/pokemongo-shiny), a Pokémon GO shiny collection tracker.

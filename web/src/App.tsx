@@ -56,7 +56,7 @@ export function App() {
   const visibleItems = useMemo(() => visibleGroups.flatMap((g) => g.items), [visibleGroups]);
 
   useEffect(() => {
-    document.title = stats ? `Shiny Checklist · ${stats.caught}/${stats.total}` : 'Shiny Checklist';
+    document.title = stats ? `PoGo Checklist · ${stats.caught}/${stats.total}` : 'PoGo Checklist';
   }, [stats]);
 
   return (

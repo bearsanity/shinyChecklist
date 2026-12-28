@@ -29,10 +29,11 @@ export function Header({ stats, actions }: { stats: ViewStats | null; actions?: 
       columnGap="5"
       rowGap="2"
       px={{ base: '2', sm: '4' }}
-      py={{ base: '2', sm: '2.5' }}
+      py={{ base: '8', sm: '2.5' }}
       color="white"
       bgImage="linear-gradient(110deg, {colors.header.from}, {colors.header.to})"
       boxShadow="md"
+      marginBottom='2'
     >
       {/* App title and checklist */}
       <HStack gap="3">
@@ -40,7 +41,7 @@ export function Header({ stats, actions }: { stats: ViewStats | null; actions?: 
           ★
         </Span> */}
         <Heading as="h1" size="md" color="inherit">
-          Shiny Checklist
+          Checklist
         </Heading>
         <ChecklistSelect />
       </HStack>
